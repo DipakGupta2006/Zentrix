@@ -3,8 +3,7 @@ import config from "../config/config.js";
 import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
 import generateTokenUtils from "../utils/token.js"
-
-
+import emailServices from "../services/email.services.js";
 
 
 const isProduction = config.NODE_ENV === "production"
@@ -109,6 +108,10 @@ const registerUser = async (req, res) => {
         })
 
 
+        // Bina await ke: response fast milega, email background mein jayega
+        emailServices.sendRegistrationEmail(user.email, user.name).catch((err) => console.error("Registration email failed:", err));
+        
+        
         return res.status(201).json({
             success: true,
             message: "User registered successfully",

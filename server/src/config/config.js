@@ -10,6 +10,10 @@ if (!process.env.ACCESS_TOKEN_SECRET || !process.env.REFRESH_TOKEN_SECRET) {
     throw new Error("JWT secrets are not defined in .env");
 }
 
+if (!process.env.BREVO_API_KEY || !process.env.SENDER_EMAIL) {
+    throw new Error("Brevo email variables are not defined in .env");
+}
+
 
 const config = {
     MONGO_URI: process.env.MONGO_URI,
@@ -19,6 +23,9 @@ const config = {
     REFRESH_TOKEN_SECRET: process.env.REFRESH_TOKEN_SECRET,
     ACCESS_TOKEN_EXPIRY: process.env.ACCESS_TOKEN_EXPIRY || "15m",
     REFRESH_TOKEN_EXPIRY: process.env.REFRESH_TOKEN_EXPIRY || "7d",
+    BREVO_API_KEY: process.env.BREVO_API_KEY,
+    SENDER_EMAIL: process.env.SENDER_EMAIL,
+    SENDER_NAME: process.env.SENDER_NAME || "ZENTRIX",
 };
 
 export default config;
