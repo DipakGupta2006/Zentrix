@@ -26,6 +26,9 @@ const config = {
     BREVO_API_KEY: process.env.BREVO_API_KEY,
     SENDER_EMAIL: process.env.SENDER_EMAIL,
     SENDER_NAME: process.env.SENDER_NAME || "ZENTRIX",
+    ADMIN_NAME: process.env.ADMIN_NAME,
+    ADMIN_EMAIL: process.env.ADMIN_EMAIL,
+    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
 };
 
 export default config;
