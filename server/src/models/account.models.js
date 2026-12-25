@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-
+import ledgerModel from "./ledger.model.js";
 
 
 const accountSchema = new mongoose.Schema(
@@ -48,6 +48,50 @@ accountSchema.index(
         status: 1
     }
 )
+
+
+accountSchema.methods.getBalance = async function (session = null) {
+
+    const pipeline = [
+        { $match: { account: this._id } },
+
+        {
+            $group: {
+                _id: null,
+                totalDebit: {
+                    $sum: {
+                        $cond: [{ $eq: ["$type", "DEBIT"] }, "$amount", 0],
+                    },
+                },
+                totalCredit: {
+                    $sum: {
+                        $cond: [{ $eq: ["$type", "CREDIT"] }, "$amount", 0],
+                    },
+                },
+            },
+        },
+        {
+            $project: {
+                _id: 0,
+                balance: { $subtract: ["$totalCredit", "$totalDebit"] },
+            },
+        },
+    ]
+
+    const aggregateQuery = ledgerModel.aggregate(pipeline);
+    if (session) {
+        aggregateQuery.session(session);
+    }
+
+    const balanceData = await aggregateQuery;
+
+    if (balanceData.length === 0) {
+        return 0;
+    }
+
+    return balanceData[0].balance;
+
+}
 
 
 
