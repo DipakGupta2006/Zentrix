@@ -175,9 +175,41 @@ const sendDepositRejectedEmail = async (
     return await sendEmail(userEmail, subject, text, html);
 };
 
+const sendAccountCreatedEmail = async (
+    userEmail,
+    name,
+    accountId,
+    currency = "INR"
+) => {
+    const safeName = escapeHtml(name);
+    const safeAccountId = escapeHtml(accountId);
+    const safeCurrency = escapeHtml(currency);
+
+    const subject = "Your ZENTRIX Account Is Ready";
+    const text = `Hello ${name},\n\nThank you for choosing ZENTRIX! Your new ${currency} bank account has been created successfully.\n\nAccount ID: ${accountId}\nCurrency: ${currency}\nStatus: ACTIVE\n\nWe are committed to keeping your finances secure with an immutable double-entry ledger and strict transaction safeguards.\n\nIf you did not create this account, please contact our support team immediately.\n\nBest regards,\nThe ZENTRIX Team`;
+    const html = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #1d4ed8;">Your ZENTRIX Account Is Ready</h2>
+            <p>Hello <strong>${safeName}</strong>,</p>
+            <p>Thank you for choosing <strong>ZENTRIX</strong>! Your new <strong>${safeCurrency}</strong> bank account has been created successfully.</p>
+            <p>
+                <strong>Account ID:</strong> ${safeAccountId}<br />
+                <strong>Currency:</strong> ${safeCurrency}<br />
+                <strong>Status:</strong> ACTIVE
+            </p>
+            <p>We are committed to keeping your finances safe and secure on our side with an immutable double-entry ledger and strong transaction protection.</p>
+            <p>If you did not create this account, please contact our support team immediately.</p>
+            <p style="margin-top: 24px;">Best regards,<br /><strong>The ZENTRIX Team</strong></p>
+        </div>
+    `;
+
+    return await sendEmail(userEmail, subject, text, html);
+};
+
 export default {
     sendEmail,
     sendRegistrationEmail,
+    sendAccountCreatedEmail,
     sendDepositRequestEmail,
     sendDepositApprovedEmail,
     sendDepositRejectedEmail,

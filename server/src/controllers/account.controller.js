@@ -1,4 +1,5 @@
 import accountModel from "../models/account.models.js";
+import emailServices from "../services/email.services.js";
 import mongoose from "mongoose";
 
 
@@ -27,6 +28,15 @@ const createAccount = async (req, res) => {
             isSystemAccount: false,
             ...(currency !== undefined && { currency }),
         });
+
+        emailServices
+            .sendAccountCreatedEmail(
+                user.email,
+                user.name,
+                account._id,
+                account.currency
+            )
+            .catch((err) => console.error("Account creation email failed:", err));
 
         return res.status(201).json({
             success: true,
