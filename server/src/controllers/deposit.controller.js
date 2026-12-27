@@ -2,6 +2,7 @@ import depositRequestModel from "../models/depositRequest.model.js";
 import accountModel from "../models/account.models.js";
 import transactionModel from "../models/transaction.models.js";
 import ledgerModel from "../models/ledger.model.js";
+import emailServices from "../services/email.services.js";
 import mongoose from "mongoose";
 
 const MAX_DEPOSIT_AMOUNT = 100000;
@@ -163,6 +164,17 @@ const createDepositRequest = async (req, res) => {
             userNote: trimmedNote,
             idempotencyKey: trimmedKey,
         });
+
+        emailServices
+            .sendDepositRequestEmail(
+                user.email,
+                user.name,
+                amount,
+                trimmedAccountId,
+                deposit._id,
+                isAccountExist.currency
+            )
+            .catch((err) => console.error("Deposit request email failed:", err));
 
         return res.status(201).json({
             success: true,
