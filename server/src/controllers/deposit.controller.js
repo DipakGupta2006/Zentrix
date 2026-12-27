@@ -1,5 +1,7 @@
 import depositRequestModel from "../models/depositRequest.model.js";
 import accountModel from "../models/account.models.js";
+import transactionModel from "../models/transaction.models.js";
+import ledgerModel from "../models/ledger.model.js";
 import mongoose from "mongoose";
 
 const MAX_DEPOSIT_AMOUNT = 100000;
@@ -284,6 +286,296 @@ const getAllDeposits = async (req, res) => {
 };
 
 
+const approveDeposit = async (req, res) => {
+    let session;
+
+    try {
+        const admin = req.user;
+
+        if (!admin) {
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized",
+            });
+        }
+
+        const { depositId } = req.params;
+        const trimmedDepositId = depositId?.trim();
+
+        const isValidObjectId =
+            Boolean(trimmedDepositId) &&
+            mongoose.Types.ObjectId.isValid(trimmedDepositId) &&
+            /^[0-9a-fA-F]{24}$/.test(trimmedDepositId);
+
+        if (!isValidObjectId) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid deposit request ID",
+            });
+        }
+
+        session = await mongoose.startSession();
+        session.startTransaction();
+
+        const deposit = await depositRequestModel.findOneAndUpdate(
+            {
+                _id: trimmedDepositId,
+                status: "PENDING",
+            },
+            {
+                $set: {
+                    status: "APPROVED",
+                    reviewedBy: admin._id,
+                    reviewedAt: new Date(),
+                },
+            },
+            {
+                session,
+                returnDocument: "after",
+            }
+        );
+
+        if (!deposit) {
+            const existingDeposit = await depositRequestModel
+                .findById(trimmedDepositId)
+                .session(session);
+            await session.abortTransaction();
+
+            if (!existingDeposit) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Deposit request not found",   
+                });
+            }
+
+            return res.status(409).json({
+                success: false,
+                message: `Deposit request is already ${existingDeposit.status}`,
+            });
+        }
+
+        const userAccount = await accountModel
+            .findOne({
+                _id: deposit.account,
+                isSystemAccount: false,
+            })
+            .session(session);
+
+        if (!userAccount) {
+            await session.abortTransaction();
+            return res.status(404).json({
+                success: false,
+                message: "Target account not found",
+            });
+        }
+
+        if (userAccount.status !== "ACTIVE") {
+            await session.abortTransaction();
+            return res.status(400).json({
+                success: false,
+                message: "Target account must be ACTIVE to approve deposit",
+            });
+        }
+
+        const reserveAccount = await accountModel
+            .findOne({
+                isSystemAccount: true,
+                currency: userAccount.currency,
+                status: "ACTIVE",
+            })
+            .session(session);
+
+        if (!reserveAccount) {
+            await session.abortTransaction();
+            return res.status(500).json({
+                success: false,
+                message: `Bank reserve account not found for ${userAccount.currency}`,
+            });
+        }
+
+        const [transaction] = await transactionModel.create(
+            [
+                {
+                    fromAccount: reserveAccount._id,
+                    toAccount: userAccount._id,
+                    amount: deposit.amount,
+                    status: "COMPLETED",
+                    idempotencyKey: `deposit-${deposit._id}`,
+                },
+            ],
+            { session }
+        );
+
+        await ledgerModel.create(
+            [
+                {
+                    account: reserveAccount._id,
+                    amount: deposit.amount,
+                    transaction: transaction._id,
+                    type: "DEBIT",
+                },
+            ],
+            { session }
+        );
+
+        await ledgerModel.create(
+            [
+                {
+                    account: userAccount._id,
+                    amount: deposit.amount,
+                    transaction: transaction._id,
+                    type: "CREDIT",
+                },
+            ],
+            { session }
+        );
+
+        await session.commitTransaction();
+
+        return res.status(200).json({
+            success: true,
+            message: "Deposit request approved successfully",
+            deposit: formatDeposit(deposit),
+            transaction: {
+                id: transaction._id,
+                fromAccount: transaction.fromAccount,
+                toAccount: transaction.toAccount,
+                amount: transaction.amount,
+                status: transaction.status,
+                idempotencyKey: transaction.idempotencyKey,
+                createdAt: transaction.createdAt,
+            },
+        });
+    } catch (error) {
+        if (session?.inTransaction()) {
+            await session.abortTransaction();
+        }
+
+        console.error("Approve deposit error:", error);
+
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "This deposit request has already been processed",
+            });
+        }
+
+        if (error.name === "ValidationError") {
+            const message = Object.values(error.errors)
+                .map((err) => err.message)
+                .join(", ");
+            return res.status(400).json({
+                success: false,
+                message,
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error",
+        });
+    } finally {
+        if (session) {
+            await session.endSession();
+        }
+    }
+};
 
 
-export default { createDepositRequest, getMyDeposits, getAllDeposits };
+
+const rejectDeposit = async (req, res) => {
+    try {
+        const admin = req.user;
+
+        if (!admin) {
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized",
+            });
+        }
+
+        const { depositId } = req.params;
+        const trimmedDepositId = depositId?.trim();
+
+        const isValidObjectId =
+            Boolean(trimmedDepositId) &&
+            mongoose.Types.ObjectId.isValid(trimmedDepositId) &&
+            /^[0-9a-fA-F]{24}$/.test(trimmedDepositId);
+
+        if (!isValidObjectId) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid deposit request ID",
+            });
+        }
+
+        const { adminReason } = req.body ?? {};
+
+        if (adminReason !== undefined && typeof adminReason !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "adminReason must be a valid text value",
+            });
+        }
+
+        const trimmedReason = adminReason ? adminReason.trim() : "";
+
+        if (trimmedReason.length > 200) {
+            return res.status(400).json({
+                success: false,
+                message: "adminReason cannot exceed 200 characters",
+            });
+        }
+
+        const deposit = await depositRequestModel.findOneAndUpdate(
+            {
+                _id: trimmedDepositId,
+                status: "PENDING",
+            },
+            {
+                $set: {
+                    status: "REJECTED",
+                    adminReason: trimmedReason,
+                    reviewedBy: admin._id,
+                    reviewedAt: new Date(),
+                },
+            },
+            { returnDocument: "after" }
+        );
+
+        if (!deposit) {
+            const existingDeposit = await depositRequestModel.findById(trimmedDepositId);
+
+            if (!existingDeposit) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Deposit request not found",
+                });
+            }
+
+            return res.status(409).json({
+                success: false,
+                message: `Deposit request is already ${existingDeposit.status}`,
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Deposit request rejected",
+            deposit: formatDeposit(deposit),
+        });
+    } catch (error) {
+        console.error("Reject deposit error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error",
+        });
+    }
+};
+
+
+
+
+
+export default { createDepositRequest, getMyDeposits, getAllDeposits, approveDeposit, rejectDeposit };
