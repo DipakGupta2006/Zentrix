@@ -2,6 +2,7 @@ import depositRequestModel from "../models/depositRequest.model.js";
 import accountModel from "../models/account.models.js";
 import transactionModel from "../models/transaction.models.js";
 import ledgerModel from "../models/ledger.model.js";
+import userModel from "../models/user.models.js";
 import emailServices from "../services/email.services.js";
 import mongoose from "mongoose";
 
@@ -444,6 +445,24 @@ const approveDeposit = async (req, res) => {
 
         await session.commitTransaction();
 
+        // Notify deposit owner (req.user is ADMIN, not the customer)
+        userModel
+            .findById(deposit.user)
+            .select("name email")
+            .then((depositOwner) => {
+                if (!depositOwner) return null;
+                return emailServices.sendDepositApprovedEmail(
+                    depositOwner.email,
+                    depositOwner.name,
+                    deposit.amount,
+                    userAccount._id,
+                    deposit._id,
+                    transaction._id,
+                    userAccount.currency
+                );
+            })
+            .catch((err) => console.error("Deposit approval email failed:", err));
+
         return res.status(200).json({
             success: true,
             message: "Deposit request approved successfully",
@@ -570,6 +589,25 @@ const rejectDeposit = async (req, res) => {
                 message: `Deposit request is already ${existingDeposit.status}`,
             });
         }
+
+        // Notify deposit owner (req.user is ADMIN, not the customer)
+        Promise.all([
+            userModel.findById(deposit.user).select("name email"),
+            accountModel.findById(deposit.account).select("currency"),
+        ])
+            .then(([depositOwner, targetAccount]) => {
+                if (!depositOwner) return null;
+                return emailServices.sendDepositRejectedEmail(
+                    depositOwner.email,
+                    depositOwner.name,
+                    deposit.amount,
+                    deposit.account,
+                    deposit._id,
+                    deposit.adminReason,
+                    targetAccount?.currency || "INR"
+                );
+            })
+            .catch((err) => console.error("Deposit rejection email failed:", err));
 
         return res.status(200).json({
             success: true,

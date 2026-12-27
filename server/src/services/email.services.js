@@ -101,4 +101,84 @@ const sendDepositRequestEmail = async (
     return await sendEmail(userEmail, subject, text, html);
 };
 
-export default { sendEmail, sendRegistrationEmail, sendDepositRequestEmail };
+const sendDepositApprovedEmail = async (
+    userEmail,
+    name,
+    amount,
+    accountId,
+    depositId,
+    transactionId,
+    currency = "INR"
+) => {
+    const safeName = escapeHtml(name);
+    const safeAccountId = escapeHtml(accountId);
+    const safeDepositId = escapeHtml(depositId);
+    const safeTransactionId = escapeHtml(transactionId);
+    const safeCurrency = escapeHtml(currency);
+    const formattedAmount = Number(amount).toFixed(2);
+
+    const subject = "Deposit Request Approved - ZENTRIX";
+    const text = `Hello ${name},\n\nGreat news! Your deposit request of ${currency} ${formattedAmount} for account ${accountId} has been approved and credited.\n\nRequest ID: ${depositId}\nTransaction ID: ${transactionId}\nStatus: APPROVED\n\nBest regards,\nThe ZENTRIX Team`;
+    const html = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #15803d;">Deposit Request Approved</h2>
+            <p>Hello <strong>${safeName}</strong>,</p>
+            <p>Great news! Your deposit request of <strong>${safeCurrency} ${formattedAmount}</strong> for account <strong>${safeAccountId}</strong> has been approved and credited to your account.</p>
+            <p>
+                <strong>Request ID:</strong> ${safeDepositId}<br />
+                <strong>Transaction ID:</strong> ${safeTransactionId}<br />
+                <strong>Status:</strong> APPROVED
+            </p>
+            <p>If you did not authorize this request, please contact our support team immediately.</p>
+            <p style="margin-top: 24px;">Best regards,<br /><strong>The ZENTRIX Team</strong></p>
+        </div>
+    `;
+
+    return await sendEmail(userEmail, subject, text, html);
+};
+
+const sendDepositRejectedEmail = async (
+    userEmail,
+    name,
+    amount,
+    accountId,
+    depositId,
+    reason = "",
+    currency = "INR"
+) => {
+    const safeName = escapeHtml(name);
+    const safeAccountId = escapeHtml(accountId);
+    const safeDepositId = escapeHtml(depositId);
+    const safeCurrency = escapeHtml(currency);
+    const safeReason = escapeHtml(reason);
+    const formattedAmount = Number(amount).toFixed(2);
+
+    const reasonText = reason ? `\nReason: ${reason}` : "";
+    const reasonHtml = reason ? `<br /><strong>Reason:</strong> ${safeReason}` : "";
+
+    const subject = "Deposit Request Rejected - ZENTRIX";
+    const text = `Hello ${name},\n\nYour deposit request of ${currency} ${formattedAmount} for account ${accountId} has been rejected.\n\nRequest ID: ${depositId}\nStatus: REJECTED${reasonText}\n\nNo funds were credited. If you have questions, please contact our support team.\n\nBest regards,\nThe ZENTRIX Team`;
+    const html = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #b91c1c;">Deposit Request Rejected</h2>
+            <p>Hello <strong>${safeName}</strong>,</p>
+            <p>We're sorry to let you know that your deposit request of <strong>${safeCurrency} ${formattedAmount}</strong> for account <strong>${safeAccountId}</strong> has been rejected.</p>
+            <p>
+                <strong>Request ID:</strong> ${safeDepositId}<br />
+                <strong>Status:</strong> REJECTED${reasonHtml}
+            </p>
+            <p>No funds were credited. If you have any questions, please contact our support team.</p>
+            <p style="margin-top: 24px;">Best regards,<br /><strong>The ZENTRIX Team</strong></p>
+        </div>
+    `;
+
+    return await sendEmail(userEmail, subject, text, html);
+};
+
+export default {
+    sendEmail,
+    sendRegistrationEmail,
+    sendDepositRequestEmail,
+    sendDepositApprovedEmail,
+    sendDepositRejectedEmail,
+};
