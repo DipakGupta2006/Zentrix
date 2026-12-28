@@ -1,4 +1,8 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+
+// Navbars
+import PublicNavbar from "./components/PublicNavbar";
+import AppNavbar from "./components/AppNavbar";
 
 // Public pages
 import Landing from "./pages/public/Landing";
@@ -16,24 +20,46 @@ import Transactions from "./pages/user/Transactions";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import DepositRequests from "./pages/admin/DepositRequests";
 
+const PublicLayout = () => (
+  <>
+    <PublicNavbar />
+    <main id="main-content" className="app-main" tabIndex={-1}>
+      <Outlet />
+    </main>
+  </>
+);
+
+const AppLayout = () => (
+  <>
+    <AppNavbar />
+    <main id="main-content" className="app-main" tabIndex={-1}>
+      <Outlet />
+    </main>
+  </>
+);
+
 const App = () => {
   return (
     <Routes>
       {/* Public routes */}
-      <Route path="/" element={<Landing />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Route>
 
       {/* User routes */}
-      <Route path="/dashboard" element={<UserDashboard />} />
-      <Route path="/accounts" element={<Accounts />} />
-      <Route path="/add-money" element={<AddMoney />} />
-      <Route path="/transfer" element={<Transfer />} />
-      <Route path="/transactions" element={<Transactions />} />
+      <Route element={<AppLayout />}>
+        <Route path="/dashboard" element={<UserDashboard />} />
+        <Route path="/accounts" element={<Accounts />} />
+        <Route path="/add-money" element={<AddMoney />} />
+        <Route path="/transfer" element={<Transfer />} />
+        <Route path="/transactions" element={<Transactions />} />
 
-      {/* Admin routes */}
-      <Route path="/admin" element={<AdminDashboard />} />
-      <Route path="/admin/deposits" element={<DepositRequests />} />
+        {/* Admin routes */}
+        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/admin/deposits" element={<DepositRequests />} />
+      </Route>
 
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />
