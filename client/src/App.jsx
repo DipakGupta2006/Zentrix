@@ -1,8 +1,9 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 
-// Navbars
+// Navbars & guards
 import PublicNavbar from "./components/PublicNavbar";
 import AppNavbar from "./components/AppNavbar";
+import { GuestRoute, ProtectedRoute } from "./components/ProtectedRoute";
 
 // Public pages
 import Landing from "./pages/public/Landing";
@@ -44,21 +45,29 @@ const App = () => {
       {/* Public routes */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
       </Route>
 
-      {/* User routes */}
+      {/* Protected app routes */}
       <Route element={<AppLayout />}>
-        <Route path="/dashboard" element={<UserDashboard />} />
-        <Route path="/accounts" element={<Accounts />} />
-        <Route path="/add-money" element={<AddMoney />} />
-        <Route path="/transfer" element={<Transfer />} />
-        <Route path="/transactions" element={<Transactions />} />
+        {/* USER routes */}
+        <Route element={<ProtectedRoute allowedRoles={["USER"]} />}>
+          <Route path="/dashboard" element={<UserDashboard />} />
+          <Route path="/accounts" element={<Accounts />} />
+          <Route path="/add-money" element={<AddMoney />} />
+          <Route path="/transfer" element={<Transfer />} />
+          <Route path="/transactions" element={<Transactions />} />
+        </Route>
 
-        {/* Admin routes */}
-        <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="/admin/deposits" element={<DepositRequests />} />
+        {/* ADMIN routes */}
+        <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/deposits" element={<DepositRequests />} />
+        </Route>
       </Route>
 
       {/* Fallback */}

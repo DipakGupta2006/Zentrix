@@ -1,5 +1,6 @@
 import { useId, useRef } from "react";
 import { Link, NavLink } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import useResponsiveNavbar from "../hooks/useResponsiveNavbar";
 import "../styles/navbar.css";
 
@@ -8,7 +9,10 @@ const PublicNavbar = () => {
   const innerRef = useRef(null);
   const menuRef = useRef(null);
   const menuId = useId();
+  const { user } = useAuth();
   const { closeMenu } = useResponsiveNavbar(headerRef, innerRef, menuRef);
+
+  const dashboardPath = user?.role === "ADMIN" ? "/admin" : "/dashboard";
 
   return (
     <header ref={headerRef} className="site-header">
@@ -74,16 +78,34 @@ const PublicNavbar = () => {
               </a>
             </li>
             <li className="nav-divider" aria-hidden="true" />
-            <li>
-              <NavLink to="/login" className="nav-link" onClick={closeMenu}>
-                Log in
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/register" className="nav-cta" onClick={closeMenu}>
-                Open Account
-              </NavLink>
-            </li>
+            {user ? (
+              <li>
+                <NavLink
+                  to={dashboardPath}
+                  className="nav-cta"
+                  onClick={closeMenu}
+                >
+                  {user.role === "ADMIN" ? "Admin Panel" : "Dashboard"}
+                </NavLink>
+              </li>
+            ) : (
+              <>
+                <li>
+                  <NavLink to="/login" className="nav-link" onClick={closeMenu}>
+                    Log in
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink
+                    to="/register"
+                    className="nav-cta"
+                    onClick={closeMenu}
+                  >
+                    Open Account
+                  </NavLink>
+                </li>
+              </>
+            )}
           </ul>
         </nav>
       </div>
