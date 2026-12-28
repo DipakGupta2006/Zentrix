@@ -1,5 +1,7 @@
 import { useId, useRef } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import api from "../api/axiosInstance";
+import { useAuth } from "../context/AuthContext";
 import useResponsiveNavbar from "../hooks/useResponsiveNavbar";
 import "../styles/navbar.css";
 
@@ -16,21 +18,18 @@ const ADMIN_LINKS = [
   { to: "/admin/deposits", label: "Deposit Requests" },
 ];
 
-const AppNavbar = ({ role, userName, onLogout }) => {
+const AppNavbar = () => {
   const headerRef = useRef(null);
   const innerRef = useRef(null);
   const menuRef = useRef(null);
   const menuId = useId();
-  const location = useLocation();
   const navigate = useNavigate();
+  const { user, setUser, setAccessToken } = useAuth();
   const { closeMenu } = useResponsiveNavbar(headerRef, innerRef, menuRef);
 
-  // Preview admin links on /admin routes until AuthContext passes the real role
-  const effectiveRole =
-    role || (location.pathname.startsWith("/admin") ? "ADMIN" : "USER");
-  const isAdmin = effectiveRole === "ADMIN";
+  const isAdmin = user?.role === "ADMIN";
   const links = isAdmin ? ADMIN_LINKS : USER_LINKS;
-  const displayName = userName || (isAdmin ? "Bank Admin" : "Account");
+  const displayName = user?.name || (isAdmin ? "Bank Admin" : "Account");
   const initials = displayName
     .split(/\s+/)
     .filter(Boolean)
@@ -38,13 +37,17 @@ const AppNavbar = ({ role, userName, onLogout }) => {
     .map((part) => part[0].toUpperCase())
     .join("");
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     closeMenu();
-    if (onLogout) {
-      onLogout();
-      return;
+    try {
+      await api.post("/auth/logout", {}, { withCredentials: true });
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      setUser(null);
+      setAccessToken("");
+      navigate("/login", { replace: true });
     }
-    navigate("/login");
   };
 
   return (
