@@ -206,6 +206,60 @@ const sendAccountCreatedEmail = async (
     return await sendEmail(userEmail, subject, text, html);
 };
 
+const sendTransactionEmail = async (
+    userEmail,
+    name,
+    amount,
+    toAccount,
+    currency = "INR"
+) => {
+    const safeName = escapeHtml(name);
+    const safeToAccount = escapeHtml(toAccount);
+    const safeCurrency = escapeHtml(currency);
+    const formattedAmount = Number(amount).toFixed(2);
+
+    const subject = "Transaction Successful - ZENTRIX";
+    const text = `Hello ${name},\n\nYour transaction of ${currency} ${formattedAmount} to account ${toAccount} has been completed successfully.\n\nIf you did not authorize this transaction, please contact our support team immediately.\n\nBest regards,\nThe ZENTRIX Team`;
+    const html = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #15803d;">Transaction Successful</h2>
+            <p>Hello <strong>${safeName}</strong>,</p>
+            <p>Your transaction of <strong>${safeCurrency} ${formattedAmount}</strong> to account <strong>${safeToAccount}</strong> has been completed successfully.</p>
+            <p>If you did not authorize this transaction, please contact our support team immediately.</p>
+            <p style="margin-top: 24px;">Best regards,<br /><strong>The ZENTRIX Team</strong></p>
+        </div>
+    `;
+
+    return await sendEmail(userEmail, subject, text, html);
+};
+
+const sendTransactionFailureEmail = async (
+    userEmail,
+    name,
+    amount,
+    toAccount,
+    currency = "INR"
+) => {
+    const safeName = escapeHtml(name);
+    const safeToAccount = escapeHtml(toAccount);
+    const safeCurrency = escapeHtml(currency);
+    const formattedAmount = Number(amount).toFixed(2);
+
+    const subject = "Transaction Failed - ZENTRIX";
+    const text = `Hello ${name},\n\nWe regret to inform you that your transaction of ${currency} ${formattedAmount} to account ${toAccount} could not be completed and has failed.\n\nNo funds were deducted. Please try again later or contact support if the issue persists.\n\nBest regards,\nThe ZENTRIX Team`;
+    const html = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #b91c1c;">Transaction Failed</h2>
+            <p>Hello <strong>${safeName}</strong>,</p>
+            <p>We regret to inform you that your transaction of <strong>${safeCurrency} ${formattedAmount}</strong> to account <strong>${safeToAccount}</strong> could not be completed and has failed.</p>
+            <p>No funds were deducted. Please try again later or contact support if the issue persists.</p>
+            <p style="margin-top: 24px;">Best regards,<br /><strong>The ZENTRIX Team</strong></p>
+        </div>
+    `;
+
+    return await sendEmail(userEmail, subject, text, html);
+};
+
 export default {
     sendEmail,
     sendRegistrationEmail,
@@ -213,4 +267,6 @@ export default {
     sendDepositRequestEmail,
     sendDepositApprovedEmail,
     sendDepositRejectedEmail,
+    sendTransactionEmail,
+    sendTransactionFailureEmail,
 };
