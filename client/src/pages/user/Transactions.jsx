@@ -1,6 +1,207 @@
+import { useEffect, useState } from "react";
+import api from "../../api/axiosInstance";
+import { useAuth } from "../../context/AuthContext";
+import {
+  formatDate,
+  formatMoney,
+  getAuthConfig,
+  shortId,
+} from "../../utils/format";
+import "../../styles/public.css";
+import "../../styles/app.css";
+
+const FILTERS = ["ALL", "SENT", "RECEIVED"];
+
+const getStatusClass = (status) => {
+  if (status === "COMPLETED") return "is-success";
+  if (status === "PENDING") return "is-pending";
+  return "is-danger";
+};
+
 const Transactions = () => {
+  const { accessToken } = useAuth();
+  const [accounts, setAccounts] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [filter, setFilter] = useState("ALL");
+  const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!accessToken) return undefined;
+    let active = true;
+
+    const fetchHistory = async () => {
+      try {
+        const authConfig = getAuthConfig(accessToken);
+        const [accRes, txnRes] = await Promise.all([
+          api.get("/accounts", authConfig),
+          api.get("/transactions/me", authConfig),
+        ]);
+        if (!active) return;
+        setAccounts(accRes.data.accounts || []);
+        setTransactions(txnRes.data.transactions || []);
+        setError("");
+      } catch (err) {
+        if (!active) return;
+        setError(
+          err.response?.data?.message || "Unable to load transaction history."
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    fetchHistory();
+    return () => {
+      active = false;
+    };
+  }, [accessToken, refreshKey]);
+
+  const loadHistory = () => {
+    setLoading(true);
+    setError("");
+    setRefreshKey((k) => k + 1);
+  };
+
+  const myAccountIds = new Set(accounts.map((a) => String(a.id)));
+  const accountCurrencyMap = Object.fromEntries(
+    accounts.map((a) => [String(a.id), a.currency])
+  );
+
+  const enriched = transactions.map((txn) => {
+    const isSent = myAccountIds.has(String(txn.fromAccount));
+    const isReceived = myAccountIds.has(String(txn.toAccount));
+    const direction =
+      isSent && isReceived ? "SELF" : isSent ? "SENT" : "RECEIVED";
+    const currency =
+      accountCurrencyMap[String(txn.fromAccount)] ||
+      accountCurrencyMap[String(txn.toAccount)] ||
+      "INR";
+    return { ...txn, direction, currency };
+  });
+
+  const visible = enriched.filter((txn) => {
+    if (filter === "ALL") return true;
+    if (filter === "SENT") return txn.direction === "SENT" || txn.direction === "SELF";
+    return txn.direction === "RECEIVED" || txn.direction === "SELF";
+  });
+
   return (
-    <div>Transactions</div>
+    <div className="page">
+      <header className="page-header">
+        <div>
+          <h1 className="page-title">Transaction History</h1>
+          <p className="page-subtitle">
+            Complete history of sent transfers, received transfers, and approved
+            deposits.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="btn-sm"
+          onClick={loadHistory}
+          disabled={loading}
+        >
+          Refresh
+        </button>
+      </header>
+
+      {error && (
+        <div className="banner is-error" role="alert" aria-live="assertive">
+          {error}
+        </div>
+      )}
+
+      <div className="filter-tabs" role="group" aria-label="Filter transactions">
+        {FILTERS.map((item) => (
+          <button
+            key={item}
+            type="button"
+            className="filter-tab"
+            aria-pressed={filter === item}
+            onClick={() => setFilter(item)}
+          >
+            {item === "ALL" ? "All" : item === "SENT" ? "Sent" : "Received"}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="auth-loader" role="status" aria-live="polite">
+          Loading transactions...
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="card">
+          <div className="empty-state">
+            <p>No transactions match this filter yet.</p>
+          </div>
+        </div>
+      ) : (
+        <section className="card" aria-label="Transactions list">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="txn-table-caption"
+            className="table-wrapper"
+          >
+            <table
+              className="data-table"
+              style={{
+                "--label-2": '"From"',
+                "--label-3": '"To"',
+                "--label-4": '"Amount"',
+                "--label-5": '"Status"',
+                "--label-6": '"Date"',
+              }}
+            >
+              <caption id="txn-table-caption">
+                Showing {visible.length} transaction
+                {visible.length === 1 ? "" : "s"}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Type</th>
+                  <th scope="col">From</th>
+                  <th scope="col">To</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((txn) => (
+                  <tr key={txn.id}>
+                    <th scope="row">{txn.direction}</th>
+                    <td className="mono small">{shortId(txn.fromAccount)}</td>
+                    <td className="mono small">{shortId(txn.toAccount)}</td>
+                    <td
+                      className={
+                        txn.direction === "SENT"
+                          ? "amount-debit"
+                          : "amount-credit"
+                      }
+                    >
+                      {txn.direction === "SENT" ? "− " : "+ "}
+                      {formatMoney(txn.amount, txn.currency)}
+                    </td>
+                    <td>
+                      <span
+                        className={`status-pill ${getStatusClass(txn.status)}`}
+                      >
+                        {txn.status}
+                      </span>
+                    </td>
+                    <td className="muted small">{formatDate(txn.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </div>
   );
 };
 
