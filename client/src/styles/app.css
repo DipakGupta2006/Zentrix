@@ -2,7 +2,12 @@
 
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+}
+
+.page > * {
+  min-inline-size: 0;
 }
 
 .page-header {
@@ -1206,7 +1211,7 @@
 @media (max-width: 960px) {
   .two-col-grid,
   .split-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .quick-dock {
@@ -1228,7 +1233,7 @@
   }
 
   .stats-inline {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dialog-actions > * {
