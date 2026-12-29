@@ -3,6 +3,15 @@ import { Link } from "react-router-dom";
 import api from "../../api/axiosInstance";
 import { useAuth } from "../../context/AuthContext";
 import {
+  AlertCircleIcon,
+  ArrowRightIcon,
+  BuildingBankIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  InboxIcon,
+  XCircleIcon,
+} from "../../components/Icons";
+import {
   formatDate,
   formatMoney,
   getAuthConfig,
@@ -58,53 +67,80 @@ const AdminDashboard = () => {
     <div className="page">
       <header className="page-header">
         <div>
-          <h1 className="page-title">Admin Dashboard</h1>
+          <p className="page-kicker">Administrator Console</p>
+          <h1 className="page-title">Bank Reserve Overview</h1>
           <p className="page-subtitle">
-            Welcome, {user?.name || "Bank Admin"} — review and authorize user
-            deposit requests.
+            Welcome, {user?.name || "Bank Admin"} — monitor Maker-Checker
+            deposit volume and review queued requests.
           </p>
         </div>
 
         <Link to="/admin/deposits" className="btn-primary">
-          Open Approval Queue
+          <InboxIcon size={16} />
+          <span>Open Approval Queue</span>
+          <ArrowRightIcon size={15} />
         </Link>
       </header>
 
       {error && (
         <div className="banner is-error" role="alert" aria-live="assertive">
-          {error}
+          <AlertCircleIcon size={17} />
+          <span>{error}</span>
         </div>
       )}
 
       {loading ? (
         <div className="auth-loader" role="status" aria-live="polite">
-          Loading admin overview...
+          <span className="loader-spinner" aria-hidden="true" />
+          <span>Loading reserve metrics...</span>
         </div>
       ) : (
         <>
           <section className="kpi-grid" aria-label="Deposit summary">
             <article className="kpi-card is-accent">
-              <p className="kpi-label">Issued Deposits (INR)</p>
-              <p className="kpi-value">{formatMoney(totalApprovedINR, "INR")}</p>
+              <div className="kpi-top">
+                <p className="kpi-label">Issued Deposits (INR)</p>
+                <span className="kpi-icon" aria-hidden="true">
+                  <BuildingBankIcon size={16} />
+                </span>
+              </div>
+              <p className="kpi-value">
+                {formatMoney(totalApprovedINR, "INR")}
+              </p>
               <p className="kpi-note">Credited from Bank Reserve ledger</p>
             </article>
 
             <article className="kpi-card">
-              <p className="kpi-label">Pending Review</p>
+              <div className="kpi-top">
+                <p className="kpi-label">Pending Review</p>
+                <span className="kpi-icon" aria-hidden="true">
+                  <ClockIcon size={16} />
+                </span>
+              </div>
               <p className="kpi-value">{pending.length}</p>
-              <p className="kpi-note">Awaiting action</p>
+              <p className="kpi-note">Awaiting authorization</p>
             </article>
 
             <article className="kpi-card">
-              <p className="kpi-label">Approved</p>
+              <div className="kpi-top">
+                <p className="kpi-label">Approved</p>
+                <span className="kpi-icon" aria-hidden="true">
+                  <CheckCircleIcon size={16} />
+                </span>
+              </div>
               <p className="kpi-value">{approved.length}</p>
               <p className="kpi-note">Total credited requests</p>
             </article>
 
             <article className="kpi-card">
-              <p className="kpi-label">Rejected</p>
+              <div className="kpi-top">
+                <p className="kpi-label">Rejected</p>
+                <span className="kpi-icon" aria-hidden="true">
+                  <XCircleIcon size={16} />
+                </span>
+              </div>
               <p className="kpi-value">{rejected.length}</p>
-              <p className="kpi-note">No funds debited</p>
+              <p className="kpi-note">No ledger debit issued</p>
             </article>
           </section>
 
@@ -114,12 +150,16 @@ const AdminDashboard = () => {
                 Latest Pending Requests ({pending.length})
               </h2>
               <Link to="/admin/deposits" className="card-link">
-                Review all →
+                <span>Review all</span>
+                <ArrowRightIcon size={15} />
               </Link>
             </div>
 
             {pending.length === 0 ? (
               <div className="empty-state">
+                <span className="empty-state-icon" aria-hidden="true">
+                  <CheckCircleIcon size={18} />
+                </span>
                 <p>All caught up — no pending deposit requests right now.</p>
               </div>
             ) : (
@@ -156,7 +196,7 @@ const AdminDashboard = () => {
                           <th scope="row">
                             {dep.user?.name || shortId(dep.user)}
                             {dep.user?.email && (
-                              <span className="muted small" style={{ display: "block", fontWeight: 400 }}>
+                              <span className="row-subtext">
                                 {dep.user.email}
                               </span>
                             )}
