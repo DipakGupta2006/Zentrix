@@ -1,5 +1,19 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import {
+  ArrowDownLeftIcon,
+  ArrowLeftRightIcon,
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  CheckCircleIcon,
+  ContactlessIcon,
+  EmvChipIcon,
+  LayersIcon,
+  LockIcon,
+  LogoMarkIcon,
+  MailIcon,
+  ShieldCheckIcon,
+} from "../../components/Icons";
 import "../../styles/public.css";
 
 const Landing = () => {
@@ -10,41 +24,51 @@ const Landing = () => {
     <div className="landing">
       <section className="hero" aria-labelledby="hero-heading">
         <div>
-          <span className="hero-eyebrow">Immutable Double-Entry Ledger</span>
+          <span className="hero-eyebrow">
+            <span className="hero-eyebrow-dot" aria-hidden="true" />
+            Immutable Double-Entry Ledger
+          </span>
+
           <h1 id="hero-heading" className="hero-title">
-            Next-Gen Banking Built on Verifiable Truth.
+            Private-grade banking built on{" "}
+            <span className="hero-title-accent">verifiable truth.</span>
           </h1>
+
           <p className="hero-subtitle">
-            ZENTRIX combines an append-only ledger, Maker-Checker deposit
-            approvals, atomic MongoDB ACID transfers, and idempotency protection
-            — so every rupee is accounted for and never altered.
+            ZENTRIX pairs an append-only ledger with Maker-Checker deposit
+            approvals, atomic MongoDB ACID transfers, and idempotency keys — so
+            every rupee is traceable, balanced, and never silently altered.
           </p>
 
           <div className="hero-actions">
             {user ? (
               <Link to={dashboardPath} className="btn-primary">
-                {user.role === "ADMIN" ? "Open Admin Panel" : "Go to Dashboard"}
+                <span>
+                  {user.role === "ADMIN" ? "Open Admin Console" : "Go to Dashboard"}
+                </span>
+                <ArrowRightIcon size={16} />
               </Link>
             ) : (
               <>
                 <Link to="/register" className="btn-primary">
-                  Open Account
+                  <span>Open Account</span>
+                  <ArrowRightIcon size={16} />
                 </Link>
                 <Link to="/login" className="btn-secondary">
-                  Log in
+                  Sign in to Vault
                 </Link>
               </>
             )}
           </div>
 
-          <div className="hero-metrics">
+          <div className="hero-trust-row">
             <div>
               <p className="metric-value">Zero-Sum</p>
-              <p className="metric-label">Double-entry accounting</p>
+              <p className="metric-label">Paired DEBIT &amp; CREDIT entries</p>
             </div>
             <div>
               <p className="metric-value">ACID Safe</p>
-              <p className="metric-label">Atomic transfer sessions</p>
+              <p className="metric-label">Rollback-proof sessions</p>
             </div>
             <div>
               <p className="metric-value">Maker-Checker</p>
@@ -53,31 +77,64 @@ const Landing = () => {
           </div>
         </div>
 
-        <aside className="ledger-preview" aria-label="Sample ledger preview">
-          <div className="preview-top">
-            <span className="preview-tag">Sample Ledger Preview</span>
-            <span className="preview-pill">ACTIVE · INR</span>
+        <aside className="vault-showcase" aria-label="Sample vault card and ledger preview">
+          <div className="ledger-preview">
+            <div className="preview-card-head">
+              <span className="preview-brand-row">
+                <LogoMarkIcon size={16} />
+                ZENTRIX PRIVATE
+              </span>
+              <span className="preview-pill">ACTIVE · INR</span>
+            </div>
+
+            <div className="preview-chip-row">
+              <EmvChipIcon />
+              <ContactlessIcon />
+            </div>
+
+            <p className="preview-balance-label">Live Derived Balance</p>
+            <p className="preview-balance">₹ 3,500.00</p>
+
+            <div className="preview-account-meta">
+              <span>•••• •••• 5753</span>
+              <span>LEDGER v1</span>
+            </div>
           </div>
 
-          <p className="preview-balance-label">Derived Balance (Credit − Debit)</p>
-          <p className="preview-balance">₹ 3,500.00</p>
+          <div className="preview-ledger-panel">
+            <div className="preview-ledger-head">
+              <span>Sample Ledger Entries</span>
+              <span>Credit − Debit</span>
+            </div>
 
-          <ul className="preview-rows">
-            <li className="preview-row">
-              <div>
-                <p className="preview-row-title">Deposit Approved</p>
-                <p className="preview-row-meta">Bank Reserve → Personal Account</p>
-              </div>
-              <span className="preview-amt is-credit">+ ₹5,000.00</span>
-            </li>
-            <li className="preview-row">
-              <div>
-                <p className="preview-row-title">Transfer Sent</p>
-                <p className="preview-row-meta">Atomic · Idempotency protected</p>
-              </div>
-              <span className="preview-amt is-debit">− ₹1,500.00</span>
-            </li>
-          </ul>
+            <ul className="preview-rows">
+              <li className="preview-row">
+                <div className="preview-row-left">
+                  <span className="preview-row-icon is-credit" aria-hidden="true">
+                    <ArrowDownLeftIcon size={16} />
+                  </span>
+                  <div>
+                    <p className="preview-row-title">Deposit Approved</p>
+                    <p className="preview-row-meta">Bank Reserve → Personal</p>
+                  </div>
+                </div>
+                <span className="preview-amt is-credit">+ ₹5,000.00</span>
+              </li>
+
+              <li className="preview-row">
+                <div className="preview-row-left">
+                  <span className="preview-row-icon is-debit" aria-hidden="true">
+                    <ArrowUpRightIcon size={16} />
+                  </span>
+                  <div>
+                    <p className="preview-row-title">Transfer Sent</p>
+                    <p className="preview-row-meta">Atomic · Idempotent</p>
+                  </div>
+                </div>
+                <span className="preview-amt is-debit">− ₹1,500.00</span>
+              </li>
+            </ul>
+          </div>
         </aside>
       </section>
 
@@ -88,41 +145,28 @@ const Landing = () => {
             Engineered like a real banking core.
           </h2>
           <p className="section-desc">
-            Every operation prioritizes data integrity, auditability, and
-            double-charge safety from database schema to API response.
+            Every operation prioritizes integrity, auditability, and
+            double-charge protection — from database schema hooks to API
+            responses.
           </p>
         </div>
 
         <div className="feature-grid">
-          <article className="feature-card">
+          <article className="feature-card is-obsidian">
             <span className="feature-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M4 7h16M4 12h10M4 17h16"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <LayersIcon size={20} />
             </span>
             <h3>Immutable Ledger</h3>
             <p>
-              Balances are never stored as editable numbers. Schema hooks block
-              every update, replace, and delete so history stays permanent.
+              Balances are never stored as editable fields. Schema pre-hooks
+              block every update, replace, and delete so history remains
+              permanent.
             </p>
           </article>
 
           <article className="feature-card">
             <span className="feature-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <CheckCircleIcon size={20} />
             </span>
             <h3>Maker-Checker Deposits</h3>
             <p>
@@ -133,20 +177,50 @@ const Landing = () => {
 
           <article className="feature-card">
             <span className="feature-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M17 8l4 4m0 0l-4 4m4-4H3"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <ArrowLeftRightIcon size={20} />
             </span>
             <h3>Idempotent Transfers</h3>
             <p>
-              Unique idempotency keys and session-bound balance checks prevent
-              duplicate debits during retries or concurrent double clicks.
+              Unique UUID idempotency keys and session-bound balance checks
+              prevent duplicate debits during retries or rapid double clicks.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="flow-heading">
+        <div className="section-head">
+          <p className="section-kicker">How Funds Move</p>
+          <h2 id="flow-heading" className="section-title">
+            Three strict steps before money settles.
+          </h2>
+        </div>
+
+        <div className="flow-strip">
+          <article className="flow-step">
+            <span className="flow-num">01 · REQUEST</span>
+            <h3>Customer Initiates</h3>
+            <p>
+              Submit a deposit or peer transfer with a unique idempotency key
+              and receive instant confirmation via email.
+            </p>
+          </article>
+
+          <article className="flow-step">
+            <span className="flow-num">02 · VERIFY</span>
+            <h3>Guard &amp; Authorize</h3>
+            <p>
+              RBAC checks, ownership validation, currency matching, and admin
+              review verify every request before touching funds.
+            </p>
+          </article>
+
+          <article className="flow-step">
+            <span className="flow-num">03 · SETTLE</span>
+            <h3>Atomic Ledger Commit</h3>
+            <p>
+              Inside a single MongoDB ACID session, paired DEBIT and CREDIT
+              rows commit together — or roll back cleanly on failure.
             </p>
           </article>
         </div>
@@ -160,38 +234,70 @@ const Landing = () => {
           </h2>
           <p className="section-desc">
             From password hashing and cookie-isolated refresh tokens to strict
-            role-based access control and real-time Brevo alerts.
+            role-based access control and instant Brevo email alerts.
           </p>
         </div>
 
         <ul className="security-list">
           <li className="security-item">
-            <span className="security-check" aria-hidden="true">✓</span>
+            <span className="security-check" aria-hidden="true">
+              <LockIcon size={17} />
+            </span>
             <div>
               <strong>JWT + HttpOnly Token Rotation</strong>
-              <span>Short-lived access tokens paired with rotating refresh cookies.</span>
+              <span>
+                Short-lived access tokens paired with rotating refresh cookies.
+              </span>
             </div>
           </li>
+
           <li className="security-item">
-            <span className="security-check" aria-hidden="true">✓</span>
+            <span className="security-check" aria-hidden="true">
+              <ShieldCheckIcon size={17} />
+            </span>
             <div>
               <strong>Role-Based Access Control (USER / ADMIN)</strong>
-              <span>Strict middleware guards and ownership checks on every account.</span>
+              <span>
+                Strict middleware guards and IDOR ownership checks per account.
+              </span>
             </div>
           </li>
+
           <li className="security-item">
-            <span className="security-check" aria-hidden="true">✓</span>
+            <span className="security-check" aria-hidden="true">
+              <MailIcon size={17} />
+            </span>
             <div>
               <strong>Transactional Email Alerts (Brevo)</strong>
-              <span>Instant notifications for signups, accounts, deposits, and transfers.</span>
+              <span>
+                Real-time notifications for signups, accounts, deposits, and
+                transfers.
+              </span>
             </div>
           </li>
         </ul>
       </section>
 
+      <section className="cta-band" aria-labelledby="cta-heading">
+        <div>
+          <h2 id="cta-heading">Ready to experience auditable banking?</h2>
+          <p>
+            Open a multi-currency account in seconds and explore the full
+            Maker-Checker and double-entry ledger workflow.
+          </p>
+        </div>
+        <Link to={user ? dashboardPath : "/register"} className="btn-brass">
+          <span>{user ? "Open Dashboard" : "Create Free Account"}</span>
+          <ArrowRightIcon size={16} />
+        </Link>
+      </section>
+
       <footer className="landing-footer">
-        <span>© 2026 ZENTRIX — Next-Gen Banking Ecosystem</span>
-        <span>Built with MongoDB, Express, React &amp; Node.js</span>
+        <span className="footer-brand">
+          <LogoMarkIcon size={16} />
+          ZENTRIX
+        </span>
+        <span>© 2026 ZENTRIX · Built with MongoDB, Express, React &amp; Node.js</span>
       </footer>
     </div>
   );
