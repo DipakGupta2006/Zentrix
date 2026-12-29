@@ -1,37 +1,22 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../api/axiosInstance";
+import {
+  AlertCircleIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  EyeIcon,
+  LayersIcon,
+  MailIcon,
+  ShieldCheckIcon,
+  WalletIcon,
+} from "../../components/Icons";
 import "../../styles/public.css";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const NAME_REGEX = /^[a-zA-Z\s'.-]+$/;
 const PASSWORD_REGEX =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-
-const EyeIcon = ({ open }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    {open ? (
-      <path
-        d="M17.94 17.94A10.94 10.94 0 0112 20c-7 0-11-8-11-8a21.77 21.77 0 015.06-5.94M9.9 4.24A10.94 10.94 0 0112 4c7 0 11 8 11 8a21.8 21.8 0 01-2.16 3.19M1 1l22 22"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    ) : (
-      <>
-        <path
-          d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
-      </>
-    )}
-  </svg>
-);
 
 const Register = () => {
   const navigate = useNavigate();
@@ -50,6 +35,14 @@ const Register = () => {
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
   const confirmRef = useRef(null);
+
+  const passwordRules = [
+    { label: "8+ chars", met: password.length >= 8 },
+    { label: "Uppercase", met: /[A-Z]/.test(password) },
+    { label: "Lowercase", met: /[a-z]/.test(password) },
+    { label: "Number", met: /\d/.test(password) },
+    { label: "Symbol @$!%*?&", met: /[@$!%*?&]/.test(password) },
+  ];
 
   const validateField = (field, value, currentPassword = password) => {
     if (field === "name") {
@@ -159,183 +152,238 @@ const Register = () => {
 
   return (
     <div className="auth-page">
-      <section className="auth-card" aria-labelledby="register-heading">
-        <div className="auth-header">
-          <h1 id="register-heading" className="auth-title">
-            Create your account
-          </h1>
-          <p className="auth-subtitle">
-            Start with ZENTRIX. We&apos;ll send a welcome confirmation to your email.
-          </p>
-        </div>
-
-        {apiError && (
-          <div className="banner is-error" role="alert" aria-live="assertive">
-            {apiError}
-          </div>
-        )}
-
-        <form
-          className="auth-form"
-          method="POST"
-          onSubmit={handleSubmit}
-          noValidate
-        >
-          <div className="field">
-            <label htmlFor="register-name">Full name</label>
-            <input
-              ref={nameRef}
-              id="register-name"
-              name="name"
-              type="text"
-              className="field-input"
-              autoComplete="name"
-              enterKeyHint="next"
-              value={name}
-              onChange={(e) => handleChange("name", e.target.value, setName)}
-              onBlur={() => handleBlur("name", name)}
-              aria-invalid={errors.name ? "true" : undefined}
-              aria-describedby={errors.name ? "register-name-error" : undefined}
-              required
-            />
-            {errors.name && (
-              <p id="register-name-error" className="field-error">
-                {errors.name}
-              </p>
-            )}
-          </div>
-
-          <div className="field">
-            <label htmlFor="register-email">Email address</label>
-            <input
-              ref={emailRef}
-              id="register-email"
-              name="email"
-              type="email"
-              className="field-input"
-              autoComplete="username"
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="none"
-              enterKeyHint="next"
-              value={email}
-              onChange={(e) => handleChange("email", e.target.value, setEmail)}
-              onBlur={() => handleBlur("email", email)}
-              aria-invalid={errors.email ? "true" : undefined}
-              aria-describedby={errors.email ? "register-email-error" : undefined}
-              required
-            />
-            {errors.email && (
-              <p id="register-email-error" className="field-error">
-                {errors.email}
-              </p>
-            )}
-          </div>
-
-          <div className="field">
-            <label htmlFor="register-password">Password</label>
-            <div className="password-wrap">
-              <input
-                ref={passwordRef}
-                id="register-password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                className="field-input"
-                autoComplete="new-password"
-                minLength={8}
-                enterKeyHint="next"
-                value={password}
-                onChange={(e) =>
-                  handleChange("password", e.target.value, setPassword)
-                }
-                onBlur={() => handleBlur("password", password)}
-                aria-invalid={errors.password ? "true" : undefined}
-                aria-describedby={
-                  errors.password
-                    ? "register-password-error register-password-hint"
-                    : "register-password-hint"
-                }
-                required
-              />
-              <button
-                type="button"
-                className="password-toggle"
-                aria-pressed={showPassword}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword((prev) => !prev)}
-              >
-                <EyeIcon open={showPassword} />
-              </button>
-            </div>
-            <p id="register-password-hint" className="field-hint">
-              8+ characters with uppercase, lowercase, number, and symbol (@$!%*?&amp;).
+      <div className="auth-shell">
+        <aside className="auth-aside" aria-label="Account benefits">
+          <div>
+            <span className="auth-aside-kicker">
+              <ShieldCheckIcon size={15} />
+              Open Your Vault
+            </span>
+            <h2>Start banking on an immutable ledger.</h2>
+            <p>
+              Create your personal ZENTRIX profile in under a minute and get
+              multi-currency accounts backed by atomic double-entry records.
             </p>
-            {errors.password && (
-              <p id="register-password-error" className="field-error">
-                {errors.password}
-              </p>
-            )}
           </div>
 
-          <div className="field">
-            <label htmlFor="register-confirm-password">Confirm password</label>
-            <div className="password-wrap">
+          <ul className="auth-aside-points">
+            <li>
+              <span className="aside-icon" aria-hidden="true">
+                <WalletIcon size={14} />
+              </span>
+              <span>Hold INR, USD, EUR &amp; GBP accounts in one dashboard.</span>
+            </li>
+            <li>
+              <span className="aside-icon" aria-hidden="true">
+                <LayersIcon size={14} />
+              </span>
+              <span>Every deposit &amp; transfer writes permanent ledger pairs.</span>
+            </li>
+            <li>
+              <span className="aside-icon" aria-hidden="true">
+                <MailIcon size={14} />
+              </span>
+              <span>Welcome confirmation &amp; alerts delivered via Brevo.</span>
+            </li>
+          </ul>
+        </aside>
+
+        <section className="auth-card" aria-labelledby="register-heading">
+          <div className="auth-header">
+            <h1 id="register-heading" className="auth-title">
+              Create your account
+            </h1>
+            <p className="auth-subtitle">
+              All new signups start with a secured Personal member role.
+            </p>
+          </div>
+
+          {apiError && (
+            <div className="banner is-error" role="alert" aria-live="assertive">
+              <AlertCircleIcon size={17} />
+              <span>{apiError}</span>
+            </div>
+          )}
+
+          <form
+            className="auth-form"
+            method="POST"
+            onSubmit={handleSubmit}
+            noValidate
+          >
+            <div className="field">
+              <label htmlFor="register-name">Full name</label>
               <input
-                ref={confirmRef}
-                id="register-confirm-password"
-                name="confirmPassword"
-                type={showConfirm ? "text" : "password"}
+                ref={nameRef}
+                id="register-name"
+                name="name"
+                type="text"
                 className="field-input"
-                autoComplete="new-password"
-                enterKeyHint="done"
-                value={confirmPassword}
-                onChange={(e) =>
-                  handleChange(
-                    "confirmPassword",
-                    e.target.value,
-                    setConfirmPassword
-                  )
-                }
-                onBlur={() => handleBlur("confirmPassword", confirmPassword)}
-                aria-invalid={errors.confirmPassword ? "true" : undefined}
-                aria-describedby={
-                  errors.confirmPassword ? "register-confirm-error" : undefined
-                }
+                placeholder="Aarav Sharma"
+                autoComplete="name"
+                enterKeyHint="next"
+                value={name}
+                onChange={(e) => handleChange("name", e.target.value, setName)}
+                onBlur={() => handleBlur("name", name)}
+                aria-invalid={errors.name ? "true" : undefined}
+                aria-describedby={errors.name ? "register-name-error" : undefined}
                 required
               />
-              <button
-                type="button"
-                className="password-toggle"
-                aria-pressed={showConfirm}
-                aria-label={
-                  showConfirm ? "Hide confirm password" : "Show confirm password"
-                }
-                onClick={() => setShowConfirm((prev) => !prev)}
-              >
-                <EyeIcon open={showConfirm} />
-              </button>
+              {errors.name && (
+                <p id="register-name-error" className="field-error">
+                  <AlertCircleIcon size={14} />
+                  <span>{errors.name}</span>
+                </p>
+              )}
             </div>
-            {errors.confirmPassword && (
-              <p id="register-confirm-error" className="field-error">
-                {errors.confirmPassword}
-              </p>
-            )}
-          </div>
 
-          <button
-            type="submit"
-            className="btn-primary auth-submit"
-            disabled={submitting}
-            aria-busy={submitting}
-          >
-            {submitting ? "Creating account..." : "Create account"}
-          </button>
-        </form>
+            <div className="field">
+              <label htmlFor="register-email">Email address</label>
+              <input
+                ref={emailRef}
+                id="register-email"
+                name="email"
+                type="email"
+                className="field-input"
+                placeholder="you@example.com"
+                autoComplete="username"
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="none"
+                enterKeyHint="next"
+                value={email}
+                onChange={(e) => handleChange("email", e.target.value, setEmail)}
+                onBlur={() => handleBlur("email", email)}
+                aria-invalid={errors.email ? "true" : undefined}
+                aria-describedby={errors.email ? "register-email-error" : undefined}
+                required
+              />
+              {errors.email && (
+                <p id="register-email-error" className="field-error">
+                  <AlertCircleIcon size={14} />
+                  <span>{errors.email}</span>
+                </p>
+              )}
+            </div>
 
-        <p className="auth-footer">
-          Already have an account? <Link to="/login">Log in</Link>
-        </p>
-      </section>
+            <div className="field">
+              <label htmlFor="register-password">Password</label>
+              <div className="password-wrap">
+                <input
+                  ref={passwordRef}
+                  id="register-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  className="field-input"
+                  placeholder="Create a strong password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  enterKeyHint="next"
+                  value={password}
+                  onChange={(e) =>
+                    handleChange("password", e.target.value, setPassword)
+                  }
+                  onBlur={() => handleBlur("password", password)}
+                  aria-invalid={errors.password ? "true" : undefined}
+                  aria-describedby={
+                    errors.password
+                      ? "register-password-error register-password-hint"
+                      : "register-password-hint"
+                  }
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  <EyeIcon open={showPassword} size={18} />
+                </button>
+              </div>
+              <div id="register-password-hint" className="password-rules" aria-live="polite">
+                {passwordRules.map((rule) => (
+                  <span
+                    key={rule.label}
+                    className={`rule-chip${rule.met ? " is-met" : ""}`}
+                  >
+                    {rule.met && <CheckIcon size={11} />}
+                    <span>{rule.label}</span>
+                  </span>
+                ))}
+              </div>
+              {errors.password && (
+                <p id="register-password-error" className="field-error">
+                  <AlertCircleIcon size={14} />
+                  <span>{errors.password}</span>
+                </p>
+              )}
+            </div>
+
+            <div className="field">
+              <label htmlFor="register-confirm-password">Confirm password</label>
+              <div className="password-wrap">
+                <input
+                  ref={confirmRef}
+                  id="register-confirm-password"
+                  name="confirmPassword"
+                  type={showConfirm ? "text" : "password"}
+                  className="field-input"
+                  placeholder="Re-enter your password"
+                  autoComplete="new-password"
+                  enterKeyHint="done"
+                  value={confirmPassword}
+                  onChange={(e) =>
+                    handleChange(
+                      "confirmPassword",
+                      e.target.value,
+                      setConfirmPassword
+                    )
+                  }
+                  onBlur={() => handleBlur("confirmPassword", confirmPassword)}
+                  aria-invalid={errors.confirmPassword ? "true" : undefined}
+                  aria-describedby={
+                    errors.confirmPassword ? "register-confirm-error" : undefined
+                  }
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-pressed={showConfirm}
+                  aria-label={
+                    showConfirm ? "Hide confirm password" : "Show confirm password"
+                  }
+                  onClick={() => setShowConfirm((prev) => !prev)}
+                >
+                  <EyeIcon open={showConfirm} size={18} />
+                </button>
+              </div>
+              {errors.confirmPassword && (
+                <p id="register-confirm-error" className="field-error">
+                  <AlertCircleIcon size={14} />
+                  <span>{errors.confirmPassword}</span>
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="btn-primary auth-submit"
+              disabled={submitting}
+              aria-busy={submitting}
+            >
+              <span>{submitting ? "Creating account..." : "Create Account"}</span>
+              {!submitting && <ArrowRightIcon size={16} />}
+            </button>
+          </form>
+
+          <p className="auth-footer">
+            Already have an account? <Link to="/login">Sign in</Link>
+          </p>
+        </section>
+      </div>
     </div>
   );
 };
