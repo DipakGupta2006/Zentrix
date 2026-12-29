@@ -2,6 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import api from "../../api/axiosInstance";
 import { useAuth } from "../../context/AuthContext";
 import {
+  AlertCircleIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  InboxIcon,
+  RefreshIcon,
+  XCircleIcon,
+} from "../../components/Icons";
+import {
   formatDate,
   formatMoney,
   getAuthConfig,
@@ -150,10 +158,11 @@ const DepositRequests = () => {
     <div className="page">
       <header className="page-header">
         <div>
+          <p className="page-kicker">Maker-Checker Queue</p>
           <h1 className="page-title">Deposit Requests</h1>
           <p className="page-subtitle">
             Approve credits from the Bank Reserve account via atomic ledger
-            entries, or reject with a reason.
+            pairs, or reject with an auditable reason.
           </p>
         </div>
 
@@ -163,45 +172,54 @@ const DepositRequests = () => {
           onClick={loadDeposits}
           disabled={loading}
         >
-          Refresh
+          <RefreshIcon size={15} />
+          <span>Refresh</span>
         </button>
       </header>
 
       {error && (
         <div className="banner is-error" role="alert" aria-live="assertive">
-          {error}
+          <AlertCircleIcon size={17} />
+          <span>{error}</span>
         </div>
       )}
 
       {success && (
         <div className="banner is-success" role="status" aria-live="polite">
-          {success}
+          <CheckCircleIcon size={17} />
+          <span>{success}</span>
         </div>
       )}
 
-      <div className="filter-tabs" role="group" aria-label="Filter by status">
-        {TABS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            className="filter-tab"
-            aria-pressed={selectedTab === tab}
-            onClick={() => handleTabChange(tab)}
-          >
-            {tab === "ALL"
-              ? "All"
-              : tab.charAt(0) + tab.slice(1).toLowerCase()}
-          </button>
-        ))}
+      <div className="filter-bar">
+        <div className="filter-tabs" role="group" aria-label="Filter by status">
+          {TABS.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              className="filter-tab"
+              aria-pressed={selectedTab === tab}
+              onClick={() => handleTabChange(tab)}
+            >
+              {tab === "ALL"
+                ? "All"
+                : tab.charAt(0) + tab.slice(1).toLowerCase()}
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
         <div className="auth-loader" role="status" aria-live="polite">
-          Loading deposit requests...
+          <span className="loader-spinner" aria-hidden="true" />
+          <span>Loading deposit queue...</span>
         </div>
       ) : deposits.length === 0 ? (
         <div className="card">
           <div className="empty-state">
+            <span className="empty-state-icon" aria-hidden="true">
+              <InboxIcon size={18} />
+            </span>
             <p>
               No {selectedTab === "ALL" ? "" : `${selectedTab.toLowerCase()} `}
               deposit requests found.
@@ -253,12 +271,7 @@ const DepositRequests = () => {
                       <th scope="row">
                         {dep.user?.name || shortId(dep.user)}
                         {dep.user?.email && (
-                          <span
-                            className="muted small"
-                            style={{ display: "block", fontWeight: 400 }}
-                          >
-                            {dep.user.email}
-                          </span>
+                          <span className="row-subtext">{dep.user.email}</span>
                         )}
                       </th>
                       <td className="mono small">
@@ -279,12 +292,12 @@ const DepositRequests = () => {
                       <td className="small muted">
                         {dep.userNote || "—"}
                         {dep.adminReason && (
-                          <span style={{ display: "block", color: "var(--danger)" }}>
+                          <span className="row-reason">
                             Reason: {dep.adminReason}
                           </span>
                         )}
                         {dep.reviewedBy?.name && (
-                          <span style={{ display: "block" }}>
+                          <span className="row-subtext">
                             By: {dep.reviewedBy.name}
                           </span>
                         )}
@@ -305,7 +318,8 @@ const DepositRequests = () => {
                                 cur
                               )} for ${dep.user?.name || "customer"}`}
                             >
-                              {isBusy ? "Working..." : "Approve"}
+                              <CheckIcon size={14} />
+                              <span>{isBusy ? "Working..." : "Approve"}</span>
                             </button>
                             <button
                               type="button"
@@ -317,7 +331,8 @@ const DepositRequests = () => {
                                 cur
                               )} for ${dep.user?.name || "customer"}`}
                             >
-                              Reject
+                              <XCircleIcon size={14} />
+                              <span>Reject</span>
                             </button>
                           </div>
                         ) : (
@@ -345,7 +360,9 @@ const DepositRequests = () => {
             ? `Rejecting ${formatMoney(
                 rejectTarget.amount,
                 rejectTarget.account?.currency || "INR"
-              )} for ${rejectTarget.user?.name || "customer"}. No funds will be credited.`
+              )} for ${
+                rejectTarget.user?.name || "customer"
+              }. No funds will be debited from Bank Reserve.`
             : "Provide an optional reason for rejecting this request."}
         </p>
 
@@ -356,6 +373,7 @@ const DepositRequests = () => {
               id="reject-reason"
               name="adminReason"
               maxLength={200}
+              placeholder="e.g., Duplicate request or verification pending"
               className="field-textarea"
               value={adminReason}
               onChange={(e) => setAdminReason(e.target.value)}
@@ -371,8 +389,9 @@ const DepositRequests = () => {
             >
               Cancel
             </button>
-            <button type="submit" className="btn-sm is-reject">
-              Confirm Reject
+            <button type="submit" className="btn-danger-solid">
+              <XCircleIcon size={16} />
+              <span>Confirm Reject</span>
             </button>
           </div>
         </form>
