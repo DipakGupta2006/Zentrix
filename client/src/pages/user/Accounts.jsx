@@ -2,18 +2,38 @@ import { useEffect, useState } from "react";
 import api from "../../api/axiosInstance";
 import { useAuth } from "../../context/AuthContext";
 import {
+  AlertCircleIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  ContactlessIcon,
+  CopyIcon,
+  EmvChipIcon,
+  LogoMarkIcon,
+  PlusCircleIcon,
+  RefreshIcon,
+  WalletIcon,
+} from "../../components/Icons";
+import {
   CURRENCIES,
   formatDate,
   formatMoney,
   getAuthConfig,
+  getCurrencySymbol,
 } from "../../utils/format";
 import "../../styles/public.css";
 import "../../styles/app.css";
 
-const getStatusClass = (status) => {
-  if (status === "ACTIVE") return "is-success";
-  if (status === "FROZEN") return "is-pending";
-  return "is-danger";
+const CURRENCY_LABELS = {
+  INR: "Indian Rupee",
+  USD: "US Dollar",
+  EUR: "Euro",
+  GBP: "Pound",
+};
+
+const getCardFinish = (currency) => {
+  const c = String(currency || "INR").toLowerCase();
+  if (c === "usd" || c === "eur" || c === "gbp") return `is-${c}`;
+  return "is-inr";
 };
 
 const Accounts = () => {
@@ -88,7 +108,7 @@ const Accounts = () => {
       const created = response.data.account;
       setAccounts((prev) => [{ ...created, balance: 0 }, ...prev]);
       setSuccess(
-        `New ${created.currency} account created! Confirmation email sent.`
+        `New ${created.currency} vault account opened! Confirmation email sent.`
       );
     } catch (err) {
       setError(
@@ -113,23 +133,36 @@ const Accounts = () => {
     <div className="page">
       <header className="page-header">
         <div>
+          <p className="page-kicker">Multi-Currency Vaults</p>
           <h1 className="page-title">Accounts</h1>
           <p className="page-subtitle">
-            Create multi-currency accounts and share your Account ID to receive
-            transfers.
+            Open currency-specific accounts and share your full Account ID to
+            receive instant peer transfers.
           </p>
         </div>
+
+        <button
+          type="button"
+          className="btn-sm"
+          onClick={loadAccounts}
+          disabled={loading}
+        >
+          <RefreshIcon size={15} />
+          <span>Refresh balances</span>
+        </button>
       </header>
 
       {error && (
         <div className="banner is-error" role="alert" aria-live="assertive">
-          {error}
+          <AlertCircleIcon size={17} />
+          <span>{error}</span>
         </div>
       )}
 
       {success && (
         <div className="banner is-success" role="status" aria-live="polite">
-          {success}
+          <CheckCircleIcon size={17} />
+          <span>{success}</span>
         </div>
       )}
 
@@ -140,32 +173,45 @@ const Accounts = () => {
           </h2>
         </div>
 
-        <form className="inline-form-row" method="POST" onSubmit={handleCreate}>
-          <div className="field">
-            <label htmlFor="account-currency">Currency</label>
-            <select
-              id="account-currency"
-              name="currency"
-              className="field-select"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-            >
-              {CURRENCIES.map((cur) => (
-                <option key={cur} value={cur}>
-                  {cur}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="submit"
-            className="btn-primary"
-            disabled={creating}
-            aria-busy={creating}
+        <form className="app-form" method="POST" onSubmit={handleCreate}>
+          <fieldset
+            style={{ border: 0, margin: 0, padding: 0 }}
+            aria-label="Choose account currency"
           >
-            {creating ? "Creating..." : "Create Account"}
-          </button>
+            <div className="currency-choices">
+              {CURRENCIES.map((cur) => (
+                <label key={cur} className="currency-choice">
+                  <input
+                    type="radio"
+                    name="currency"
+                    value={cur}
+                    checked={currency === cur}
+                    onChange={() => setCurrency(cur)}
+                  />
+                  <strong>
+                    {getCurrencySymbol(cur).trim()} {cur}
+                  </strong>
+                  <span>{CURRENCY_LABELS[cur]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div>
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={creating}
+              aria-busy={creating}
+            >
+              <PlusCircleIcon size={16} />
+              <span>
+                {creating
+                  ? "Opening account..."
+                  : `Open ${currency} Account`}
+              </span>
+            </button>
+          </div>
         </form>
       </section>
 
@@ -174,61 +220,100 @@ const Accounts = () => {
           <h2 id="accounts-list-heading" className="card-title">
             My Accounts ({accounts.length})
           </h2>
-          <button
-            type="button"
-            className="btn-sm"
-            onClick={loadAccounts}
-            disabled={loading}
-          >
-            Refresh balances
-          </button>
         </div>
 
         {loading ? (
           <div className="auth-loader" role="status" aria-live="polite">
-            Loading accounts...
+            <span className="loader-spinner" aria-hidden="true" />
+            <span>Loading accounts and live balances...</span>
           </div>
         ) : accounts.length === 0 ? (
-          <div className="empty-state">
-            <p>No accounts yet. Open your first account above!</p>
+          <div className="card">
+            <div className="empty-state">
+              <span className="empty-state-icon" aria-hidden="true">
+                <WalletIcon size={18} />
+              </span>
+              <p>No accounts yet. Open your first account above!</p>
+            </div>
           </div>
         ) : (
           <div className="account-grid">
-            {accounts.map((acc) => (
-              <article key={acc.id} className="account-card">
-                <div className="account-card-top">
-                  <span className="currency-chip">{acc.currency}</span>
-                  <span className={`status-pill ${getStatusClass(acc.status)}`}>
-                    {acc.status}
-                  </span>
-                </div>
+            {accounts.map((acc) => {
+              const isCopied = copiedId === acc.id;
+              return (
+                <article key={acc.id} className="bank-card-wrap">
+                  <div className={`bank-card ${getCardFinish(acc.currency)}`}>
+                    <div className="bank-card-top">
+                      <span className="bank-card-brand">
+                        <LogoMarkIcon size={14} />
+                        ZENTRIX {CURRENCY_LABELS[acc.currency] || ""}
+                      </span>
+                      <span
+                        className={`bank-card-status${
+                          acc.status === "FROZEN"
+                            ? " is-frozen"
+                            : acc.status === "CLOSED"
+                              ? " is-closed"
+                              : ""
+                        }`}
+                      >
+                        {acc.status}
+                      </span>
+                    </div>
 
-                <div>
-                  <p className="muted small">Live Ledger Balance</p>
-                  <p className="account-balance">
-                    {formatMoney(acc.balance, acc.currency)}
-                  </p>
-                </div>
+                    <div className="bank-card-chip-row">
+                      <EmvChipIcon />
+                      <ContactlessIcon />
+                    </div>
 
-                <div className="account-id-row">
-                  <span className="account-id-text" title={acc.id}>
-                    {acc.id}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-sm"
-                    onClick={() => handleCopy(acc.id)}
-                    aria-label={`Copy account ID ${acc.id}`}
-                  >
-                    {copiedId === acc.id ? "Copied!" : "Copy ID"}
-                  </button>
-                </div>
+                    <div>
+                      <p className="bank-card-balance-label">
+                        Live Ledger Balance
+                      </p>
+                      <p className="bank-card-balance">
+                        {formatMoney(acc.balance, acc.currency)}
+                      </p>
+                    </div>
 
-                <p className="muted small">
-                  Opened {formatDate(acc.createdAt)}
-                </p>
-              </article>
-            ))}
+                    <div className="bank-card-footer">
+                      <span className="bank-card-number">
+                        •••• {String(acc.id).slice(-4)}
+                      </span>
+                      <span className="bank-card-currency">{acc.currency}</span>
+                    </div>
+                  </div>
+
+                  <div className="bank-card-meta">
+                    <div className="account-id-row">
+                      <span className="account-id-text" title={acc.id}>
+                        {acc.id}
+                      </span>
+                      <button
+                        type="button"
+                        className={`btn-sm${isCopied ? " is-copied" : ""}`}
+                        onClick={() => handleCopy(acc.id)}
+                        aria-label={`Copy account ID ${acc.id}`}
+                      >
+                        {isCopied ? (
+                          <>
+                            <CheckIcon size={14} />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <CopyIcon size={14} />
+                            <span>Copy ID</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="muted small" style={{ margin: 0 }}>
+                      Opened {formatDate(acc.createdAt)}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
