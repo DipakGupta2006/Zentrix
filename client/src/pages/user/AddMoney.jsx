@@ -3,16 +3,26 @@ import { Link } from "react-router-dom";
 import api from "../../api/axiosInstance";
 import { useAuth } from "../../context/AuthContext";
 import {
+  AlertCircleIcon,
+  CheckCircleIcon,
+  InboxIcon,
+  PlusCircleIcon,
+  RefreshIcon,
+  ShieldCheckIcon,
+} from "../../components/Icons";
+import {
   formatDate,
   formatMoney,
   generateIdempotencyKey,
   getAuthConfig,
+  getCurrencySymbol,
   shortId,
 } from "../../utils/format";
 import "../../styles/public.css";
 import "../../styles/app.css";
 
 const MAX_DEPOSIT = 100000;
+const PRESET_AMOUNTS = [500, 1000, 5000, 10000, 25000];
 
 const getStatusClass = (status) => {
   if (status === "APPROVED") return "is-success";
@@ -82,6 +92,7 @@ const AddMoney = () => {
     accounts.map((a) => [String(a.id), a.currency])
   );
   const activeAccounts = accounts.filter((a) => a.status === "ACTIVE");
+  const selectedCurrency = accountCurrencyMap[String(accountId)] || "INR";
 
   const resetKey = () => setIdempotencyKey(generateIdempotencyKey("dep"));
 
@@ -140,29 +151,43 @@ const AddMoney = () => {
     <div className="page">
       <header className="page-header">
         <div>
+          <p className="page-kicker">Maker-Checker Funding</p>
           <h1 className="page-title">Add Money</h1>
           <p className="page-subtitle">
-            Submit a deposit request — once an admin approves it, funds are
-            credited via double-entry ledger.
+            Submit a deposit request to fund your vault — credits post from the
+            Bank Reserve ledger after administrator review.
           </p>
         </div>
+
+        <button
+          type="button"
+          className="btn-sm"
+          onClick={loadData}
+          disabled={loading}
+        >
+          <RefreshIcon size={15} />
+          <span>Refresh</span>
+        </button>
       </header>
 
       {error && (
         <div className="banner is-error" role="alert" aria-live="assertive">
-          {error}
+          <AlertCircleIcon size={17} />
+          <span>{error}</span>
         </div>
       )}
 
       {success && (
         <div className="banner is-success" role="status" aria-live="polite">
-          {success}
+          <CheckCircleIcon size={17} />
+          <span>{success}</span>
         </div>
       )}
 
       {loading ? (
         <div className="auth-loader" role="status" aria-live="polite">
-          Loading...
+          <span className="loader-spinner" aria-hidden="true" />
+          <span>Loading deposit requests...</span>
         </div>
       ) : (
         <div className="split-grid">
@@ -175,6 +200,9 @@ const AddMoney = () => {
 
             {activeAccounts.length === 0 ? (
               <div className="empty-state">
+                <span className="empty-state-icon" aria-hidden="true">
+                  <InboxIcon size={18} />
+                </span>
                 <p>You need an ACTIVE account before requesting a deposit.</p>
                 <Link to="/accounts" className="btn-primary">
                   Open an account
@@ -202,14 +230,16 @@ const AddMoney = () => {
                   >
                     {activeAccounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
-                        {acc.currency} Account — {shortId(acc.id)}
+                        {acc.currency} Account — •••• {String(acc.id).slice(-4)}
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div className="field">
-                  <label htmlFor="deposit-amount">Amount</label>
+                  <label htmlFor="deposit-amount">
+                    Amount ({selectedCurrency})
+                  </label>
                   <input
                     id="deposit-amount"
                     name="amount"
@@ -218,7 +248,8 @@ const AddMoney = () => {
                     max={MAX_DEPOSIT}
                     step="0.01"
                     inputMode="decimal"
-                    className="field-input"
+                    placeholder="0.00"
+                    className="field-input mono"
                     value={amount}
                     onChange={(e) => {
                       setAmount(e.target.value);
@@ -227,6 +258,24 @@ const AddMoney = () => {
                     aria-describedby="deposit-amount-hint"
                     required
                   />
+                  <div className="preset-row" role="group" aria-label="Quick amount presets">
+                    {PRESET_AMOUNTS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        className={`preset-chip${
+                          Number(amount) === preset ? " is-active" : ""
+                        }`}
+                        onClick={() => {
+                          setAmount(String(preset));
+                          resetKey();
+                        }}
+                      >
+                        {getCurrencySymbol(selectedCurrency).trim()}
+                        {preset.toLocaleString("en-IN")}
+                      </button>
+                    ))}
+                  </div>
                   <p id="deposit-amount-hint" className="field-hint">
                     Min 0.01 · Max {MAX_DEPOSIT.toLocaleString("en-IN")} per
                     request.
@@ -239,10 +288,20 @@ const AddMoney = () => {
                     id="deposit-note"
                     name="userNote"
                     maxLength={200}
+                    placeholder="e.g., Monthly savings top-up"
                     className="field-textarea"
                     value={userNote}
                     onChange={(e) => setUserNote(e.target.value)}
                   />
+                </div>
+
+                <div className="info-callout">
+                  <ShieldCheckIcon size={17} />
+                  <span>
+                    Requests enter <strong>PENDING</strong> status first and
+                    never alter balances until approved by an administrator.
+                    Key: <span className="mono">{shortId(idempotencyKey)}</span>
+                  </span>
                 </div>
 
                 <button
@@ -251,7 +310,14 @@ const AddMoney = () => {
                   disabled={submitting}
                   aria-busy={submitting}
                 >
-                  {submitting ? "Submitting..." : "Submit Deposit Request"}
+                  <PlusCircleIcon size={16} />
+                  <span>
+                    {submitting
+                      ? "Submitting request..."
+                      : amount && Number(amount) > 0
+                        ? `Request ${formatMoney(amount, selectedCurrency)}`
+                        : "Submit Deposit Request"}
+                  </span>
                 </button>
               </form>
             )}
@@ -262,13 +328,13 @@ const AddMoney = () => {
               <h2 id="my-deposits-heading" className="card-title">
                 My Deposit Requests ({deposits.length})
               </h2>
-              <button type="button" className="btn-sm" onClick={loadData}>
-                Refresh
-              </button>
             </div>
 
             {deposits.length === 0 ? (
               <div className="empty-state">
+                <span className="empty-state-icon" aria-hidden="true">
+                  <InboxIcon size={18} />
+                </span>
                 <p>No deposit requests submitted yet.</p>
               </div>
             ) : (
@@ -316,9 +382,13 @@ const AddMoney = () => {
                             </span>
                           </td>
                           <td className="small muted">
-                            {dep.status === "REJECTED" && dep.adminReason
-                              ? `Rejected: ${dep.adminReason}`
-                              : dep.userNote || "—"}
+                            {dep.status === "REJECTED" && dep.adminReason ? (
+                              <span className="row-reason">
+                                Reason: {dep.adminReason}
+                              </span>
+                            ) : (
+                              dep.userNote || "—"
+                            )}
                           </td>
                           <td className="small muted">
                             {formatDate(dep.createdAt)}
