@@ -3,15 +3,36 @@ import { Link } from "react-router-dom";
 import api from "../../api/axiosInstance";
 import { useAuth } from "../../context/AuthContext";
 import {
+  AlertCircleIcon,
+  ArrowLeftRightIcon,
+  CheckCircleIcon,
+  ContactlessIcon,
+  EmvChipIcon,
+  KeyIcon,
+  LockIcon,
+  LogoMarkIcon,
+  ShieldCheckIcon,
+  WalletIcon,
+} from "../../components/Icons";
+import {
   formatDate,
   formatMoney,
   generateIdempotencyKey,
   getAuthConfig,
+  getCurrencySymbol,
   isValidObjectId,
   shortId,
 } from "../../utils/format";
 import "../../styles/public.css";
 import "../../styles/app.css";
+
+const PRESET_AMOUNTS = [100, 500, 1000, 5000];
+
+const getCardFinish = (currency) => {
+  const c = String(currency || "INR").toLowerCase();
+  if (c === "usd" || c === "eur" || c === "gbp") return `is-${c}`;
+  return "is-inr";
+};
 
 const Transfer = () => {
   const { accessToken } = useAuth();
@@ -83,6 +104,7 @@ const Transfer = () => {
 
   const activeAccounts = accounts.filter((a) => a.status === "ACTIVE");
   const selectedAccount = accounts.find((a) => a.id === fromAccount);
+  const availableBalance = Number(selectedAccount?.balance || 0);
 
   const resetKey = () => setIdempotencyKey(generateIdempotencyKey("txn"));
 
@@ -108,10 +130,7 @@ const Transfer = () => {
 
     if (!amount || !Number.isFinite(numericAmount) || numericAmount < 0.01) {
       nextErrors.amount = "Enter a valid amount of at least 0.01.";
-    } else if (
-      selectedAccount &&
-      numericAmount > Number(selectedAccount.balance || 0)
-    ) {
+    } else if (selectedAccount && numericAmount > availableBalance) {
       nextErrors.amount = `Insufficient balance (${formatMoney(
         selectedAccount.balance,
         selectedAccount.currency
@@ -167,23 +186,29 @@ const Transfer = () => {
     <div className="page">
       <header className="page-header">
         <div>
+          <p className="page-kicker">Atomic ACID Settlement</p>
           <h1 className="page-title">Send Money</h1>
           <p className="page-subtitle">
-            Atomic ACID transfer with double-entry ledger recording and
-            idempotency protection.
+            Instant peer-to-peer transfer backed by double-entry ledger pairs
+            and unique idempotency keys.
           </p>
         </div>
       </header>
 
       {apiError && (
         <div className="banner is-error" role="alert" aria-live="assertive">
-          {apiError}
+          <AlertCircleIcon size={17} />
+          <span>{apiError}</span>
         </div>
       )}
 
       {receipt && (
         <section className="receipt-box" role="status" aria-live="polite">
-          <h2>{receipt.message || "Transfer completed"}</h2>
+          <div className="receipt-head">
+            <CheckCircleIcon size={20} />
+            <h2>{receipt.message || "Transfer completed"}</h2>
+          </div>
+
           <div className="receipt-grid">
             <div>
               <span>Transaction ID</span>
@@ -213,11 +238,15 @@ const Transfer = () => {
 
       {loading ? (
         <div className="auth-loader" role="status" aria-live="polite">
-          Loading accounts...
+          <span className="loader-spinner" aria-hidden="true" />
+          <span>Loading accounts...</span>
         </div>
       ) : activeAccounts.length === 0 ? (
         <div className="card">
           <div className="empty-state">
+            <span className="empty-state-icon" aria-hidden="true">
+              <WalletIcon size={18} />
+            </span>
             <p>You need an ACTIVE account before sending money.</p>
             <Link to="/accounts" className="btn-primary">
               Create an account
@@ -248,20 +277,27 @@ const Transfer = () => {
                   value={fromAccount}
                   onChange={(e) => {
                     setFromAccount(e.target.value);
-                    setErrors((prev) => ({ ...prev, fromAccount: "", amount: "" }));
+                    setErrors((prev) => ({
+                      ...prev,
+                      fromAccount: "",
+                      amount: "",
+                    }));
                     resetKey();
                   }}
                   required
                 >
                   {activeAccounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
-                      {acc.currency} · {shortId(acc.id)} —{" "}
+                      {acc.currency} · •••• {String(acc.id).slice(-4)} —{" "}
                       {formatMoney(acc.balance, acc.currency)}
                     </option>
                   ))}
                 </select>
                 {errors.fromAccount && (
-                  <p className="field-error">{errors.fromAccount}</p>
+                  <p className="field-error">
+                    <AlertCircleIcon size={14} />
+                    <span>{errors.fromAccount}</span>
+                  </p>
                 )}
               </div>
 
@@ -273,6 +309,7 @@ const Transfer = () => {
                   name="toAccount"
                   type="text"
                   className="field-input mono"
+                  placeholder="Paste 24-character account ID"
                   spellCheck={false}
                   autoCorrect="off"
                   autoCapitalize="none"
@@ -293,12 +330,14 @@ const Transfer = () => {
                   required
                 />
                 <p id="transfer-to-hint" className="field-hint">
-                  Paste the recipient&apos;s 24-character account ID (must share{" "}
-                  {selectedAccount?.currency || "the same"} currency).
+                  Recipient account must share{" "}
+                  <strong>{selectedAccount?.currency || "the same"}</strong>{" "}
+                  currency.
                 </p>
                 {errors.toAccount && (
                   <p id="transfer-to-error" className="field-error">
-                    {errors.toAccount}
+                    <AlertCircleIcon size={14} />
+                    <span>{errors.toAccount}</span>
                   </p>
                 )}
               </div>
@@ -315,7 +354,8 @@ const Transfer = () => {
                   min="0.01"
                   step="0.01"
                   inputMode="decimal"
-                  className="field-input"
+                  placeholder="0.00"
+                  className="field-input mono"
                   value={amount}
                   onChange={(e) => {
                     setAmount(e.target.value);
@@ -330,9 +370,46 @@ const Transfer = () => {
                   }
                   required
                 />
+                <div className="preset-row" role="group" aria-label="Quick transfer amounts">
+                  {PRESET_AMOUNTS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={`preset-chip${
+                        Number(amount) === preset ? " is-active" : ""
+                      }`}
+                      onClick={() => {
+                        setAmount(String(preset));
+                        if (errors.amount) {
+                          setErrors((prev) => ({ ...prev, amount: "" }));
+                        }
+                        resetKey();
+                      }}
+                    >
+                      {getCurrencySymbol(selectedAccount?.currency || "INR").trim()}
+                      {preset.toLocaleString("en-IN")}
+                    </button>
+                  ))}
+                  {availableBalance > 0 && (
+                    <button
+                      type="button"
+                      className="preset-chip"
+                      onClick={() => {
+                        setAmount(String(availableBalance));
+                        if (errors.amount) {
+                          setErrors((prev) => ({ ...prev, amount: "" }));
+                        }
+                        resetKey();
+                      }}
+                    >
+                      Max
+                    </button>
+                  )}
+                </div>
                 {errors.amount && (
                   <p id="transfer-amount-error" className="field-error">
-                    {errors.amount}
+                    <AlertCircleIcon size={14} />
+                    <span>{errors.amount}</span>
                   </p>
                 )}
               </div>
@@ -343,11 +420,14 @@ const Transfer = () => {
                 disabled={submitting}
                 aria-busy={submitting}
               >
-                {submitting
-                  ? "Processing transfer..."
-                  : amount && Number(amount) > 0 && selectedAccount
-                    ? `Send ${formatMoney(amount, selectedAccount.currency)}`
-                    : "Send Money"}
+                <ArrowLeftRightIcon size={16} />
+                <span>
+                  {submitting
+                    ? "Processing transfer..."
+                    : amount && Number(amount) > 0 && selectedAccount
+                      ? `Send ${formatMoney(amount, selectedAccount.currency)}`
+                      : "Send Money"}
+                </span>
               </button>
             </form>
           </section>
@@ -355,37 +435,76 @@ const Transfer = () => {
           <aside className="card" aria-labelledby="transfer-info-heading">
             <div className="card-header">
               <h2 id="transfer-info-heading" className="card-title">
-                Transfer Safeguards
+                Source Card &amp; Safeguards
               </h2>
             </div>
 
             {selectedAccount && (
-              <div className="kpi-card is-accent" style={{ marginBlockEnd: "1rem" }}>
-                <p className="kpi-label">Available Balance</p>
-                <p className="kpi-value">
-                  {formatMoney(selectedAccount.balance, selectedAccount.currency)}
-                </p>
-                <p className="kpi-note mono">{selectedAccount.id}</p>
+              <div
+                className={`bank-card ${getCardFinish(selectedAccount.currency)}`}
+                style={{ marginBlockEnd: "1.15rem" }}
+              >
+                <div className="bank-card-top">
+                  <span className="bank-card-brand">
+                    <LogoMarkIcon size={14} />
+                    ZENTRIX
+                  </span>
+                  <span className="bank-card-status">
+                    {selectedAccount.status}
+                  </span>
+                </div>
+
+                <div className="bank-card-chip-row">
+                  <EmvChipIcon />
+                  <ContactlessIcon />
+                </div>
+
+                <div>
+                  <p className="bank-card-balance-label">Available Balance</p>
+                  <p className="bank-card-balance">
+                    {formatMoney(
+                      selectedAccount.balance,
+                      selectedAccount.currency
+                    )}
+                  </p>
+                </div>
+
+                <div className="bank-card-footer">
+                  <span className="bank-card-number">
+                    •••• {String(selectedAccount.id).slice(-4)}
+                  </span>
+                  <span className="bank-card-currency">
+                    {selectedAccount.currency}
+                  </span>
+                </div>
               </div>
             )}
 
             <ul className="security-list">
               <li className="security-item">
-                <span className="security-check" aria-hidden="true">✓</span>
+                <span className="security-check" aria-hidden="true">
+                  <ShieldCheckIcon size={16} />
+                </span>
                 <div>
                   <strong>Session-Bound Balance Check</strong>
-                  <span>Balance is verified inside a MongoDB ACID session.</span>
+                  <span>
+                    Balance is verified live inside the MongoDB ACID session.
+                  </span>
                 </div>
               </li>
               <li className="security-item">
-                <span className="security-check" aria-hidden="true">✓</span>
+                <span className="security-check" aria-hidden="true">
+                  <KeyIcon size={16} />
+                </span>
                 <div>
                   <strong>Idempotency Key Active</strong>
                   <span className="mono">{shortId(idempotencyKey)}</span>
                 </div>
               </li>
               <li className="security-item">
-                <span className="security-check" aria-hidden="true">✓</span>
+                <span className="security-check" aria-hidden="true">
+                  <LockIcon size={16} />
+                </span>
                 <div>
                   <strong>Same-Currency Enforcement</strong>
                   <span>Cross-currency transfers are blocked automatically.</span>
