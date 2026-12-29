@@ -1,31 +1,64 @@
 :root {
-  --bg: #f6f8fb;
+  /* Swiss Vault / Private Banking Palette */
+  --bg: #f4f3ef;
+  --bg-elevated: #eceae3;
   --surface: #ffffff;
-  --surface-subtle: #eef2f7;
-  --text: #334155;
-  --text-strong: #0f172a;
-  --text-muted: #64748b;
-  --border: #dbe3ee;
-  --border-strong: #cbd5e1;
+  --surface-subtle: #f1efe9;
+  --surface-hover: #faf9f6;
 
-  --brand: #1d4ed8;
-  --brand-hover: #1e40af;
-  --brand-soft: #eff6ff;
+  --obsidian: #0b1f1c;
+  --obsidian-soft: #13312c;
+  --obsidian-line: rgba(255, 255, 255, 0.14);
+
+  --text: #34403e;
+  --text-strong: #0d1b18;
+  --text-muted: #586663;
+  --border: #dcdad1;
+  --border-strong: #87918e;
+  --border-hairline: rgba(13, 27, 24, 0.09);
+
+  /* Brand & Trust Signals (WCAG AA+ contrast) */
+  --brand: #0b1f1c;
+  --brand-hover: #173832;
+  --brand-soft: #e6ecea;
   --brand-contrast: #ffffff;
 
-  --accent: #0f766e;
-  --accent-soft: #f0fdfa;
+  --emerald: #047857;
+  --emerald-hover: #065f46;
+  --emerald-soft: #e7f6f0;
+  --emerald-border: rgba(4, 120, 87, 0.28);
 
-  --danger: #b91c1c;
-  --danger-soft: #fef2f2;
+  --brass: #9f7529;
+  --brass-bright: #d4af6a;
+  --brass-soft: #f8f2e4;
+  --brass-border: rgba(159, 117, 41, 0.3);
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06);
+  --amber: #a35208;
+  --amber-soft: #fef6e6;
+  --amber-border: rgba(163, 82, 8, 0.3);
 
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --danger: #b42318;
+  --danger-hover: #912018;
+  --danger-soft: #fef1ef;
+  --danger-border: rgba(180, 35, 24, 0.3);
+
+  /* Layered Vault Shadows */
+  --shadow-xs: 0 1px 2px rgba(11, 31, 28, 0.05);
+  --shadow-sm: 0 2px 6px rgba(11, 31, 28, 0.05), 0 1px 2px rgba(11, 31, 28, 0.04);
+  --shadow-md: 0 14px 32px -6px rgba(11, 31, 28, 0.12), 0 4px 10px -2px rgba(11, 31, 28, 0.06);
+  --shadow-lg: 0 28px 60px -16px rgba(11, 31, 28, 0.22), 0 8px 20px -6px rgba(11, 31, 28, 0.08);
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.0625rem;
+  --radius-xl: 1.375rem;
+
+  --sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
   color-scheme: light;
+  accent-color: var(--emerald);
+  scrollbar-color: #969f9c transparent;
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.5;
@@ -43,15 +76,37 @@
   box-sizing: border-box;
 }
 
+::selection {
+  background: rgba(4, 120, 87, 0.18);
+  color: var(--obsidian);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   margin: 0;
-  min-block-size: 100svh;
-  background: var(--bg);
+  min-block-size: 100dvh;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 75% 45% at 10% -5%, rgba(4, 120, 87, 0.065), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 92% 0%, rgba(180, 138, 62, 0.075), transparent 55%),
+    radial-gradient(rgba(11, 31, 28, 0.032) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+  background-attachment: fixed;
   color: var(--text);
+  overflow-x: clip;
 }
 
 #root {
-  min-block-size: 100svh;
+  min-block-size: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -60,16 +115,27 @@ a {
   color: inherit;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
 .app-main {
   flex: 1;
   inline-size: 100%;
-  max-inline-size: 1200px;
+  max-inline-size: 1240px;
   margin-inline: auto;
-  padding: 2rem 1.25rem;
+  padding: clamp(1.25rem, 1rem + 1.2vw, 2.25rem) clamp(1rem, 0.8rem + 1vw, 1.75rem);
 }
 
 .app-main:focus {
   outline: none;
+}
+
+/* Reserve space for the fixed bottom mobile dock on app routes */
+@media (max-width: 767px) {
+  body:has(.mobile-dock) .app-main {
+    padding-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -90,11 +156,23 @@ a {
   inset-inline-start: 0.75rem;
   z-index: 1000;
   padding: 0.625rem 1rem;
-  border-radius: 0.5rem;
-  background: var(--brand);
-  color: var(--brand-contrast);
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  background: var(--obsidian);
+  color: #ffffff;
+  font-weight: 700;
   text-decoration: none;
-  outline: 3px solid var(--text-strong);
+  outline: 3px solid var(--brass-bright);
   outline-offset: 2px;
+}
+
+/* Focus-visible baseline */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2.5px solid var(--emerald);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  body {
+    background-image: none;
+  }
 }

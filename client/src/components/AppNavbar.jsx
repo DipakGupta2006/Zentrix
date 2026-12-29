@@ -3,19 +3,31 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import api from "../api/axiosInstance";
 import { useAuth } from "../context/AuthContext";
 import useResponsiveNavbar from "../hooks/useResponsiveNavbar";
+import {
+  ArrowLeftRightIcon,
+  HistoryIcon,
+  HomeIcon,
+  InboxIcon,
+  LogOutIcon,
+  LogoMarkIcon,
+  MenuIcon,
+  PlusCircleIcon,
+  ShieldCheckIcon,
+  WalletIcon,
+} from "./Icons";
 import "../styles/navbar.css";
 
 const USER_LINKS = [
-  { to: "/dashboard", label: "Dashboard", end: true },
-  { to: "/accounts", label: "Accounts" },
-  { to: "/add-money", label: "Add Money" },
-  { to: "/transfer", label: "Transfer" },
-  { to: "/transactions", label: "History" },
+  { to: "/dashboard", label: "Dashboard", shortLabel: "Home", end: true, Icon: HomeIcon },
+  { to: "/accounts", label: "Accounts", shortLabel: "Accounts", Icon: WalletIcon },
+  { to: "/add-money", label: "Add Money", shortLabel: "Add", Icon: PlusCircleIcon },
+  { to: "/transfer", label: "Transfer", shortLabel: "Send", Icon: ArrowLeftRightIcon },
+  { to: "/transactions", label: "History", shortLabel: "History", Icon: HistoryIcon },
 ];
 
 const ADMIN_LINKS = [
-  { to: "/admin", label: "Admin", end: true },
-  { to: "/admin/deposits", label: "Deposit Requests" },
+  { to: "/admin", label: "Overview", shortLabel: "Overview", end: true, Icon: ShieldCheckIcon },
+  { to: "/admin/deposits", label: "Approval Queue", shortLabel: "Approvals", Icon: InboxIcon },
 ];
 
 const AppNavbar = () => {
@@ -51,91 +63,92 @@ const AppNavbar = () => {
   };
 
   return (
-    <header ref={headerRef} className="site-header">
-      <a href="#main-content" className="skip-link visually-hidden">
-        Skip to main content
-      </a>
+    <>
+      <header ref={headerRef} className="site-header">
+        <a href="#main-content" className="skip-link visually-hidden">
+          Skip to main content
+        </a>
 
-      <div ref={innerRef} className="header-inner">
-        <Link to={isAdmin ? "/admin" : "/dashboard"} className="site-logo">
-          <span className="logo-mark" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M4 6h16L6 18h14"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-          <span>ZENTRIX</span>
-          <span className={`role-badge${isAdmin ? " is-admin" : ""}`}>
-            {isAdmin ? "Admin" : "Personal"}
-          </span>
-        </Link>
+        <div ref={innerRef} className="header-inner">
+          <Link to={isAdmin ? "/admin" : "/dashboard"} className="site-logo">
+            <span className="logo-mark" aria-hidden="true">
+              <LogoMarkIcon size={18} />
+            </span>
+            <span className="logo-wordmark">ZENTRIX</span>
+            <span className={`role-badge${isAdmin ? " is-admin" : ""}`}>
+              {isAdmin ? "Admin" : "Private"}
+            </span>
+          </Link>
 
-        <nav className="site-nav" aria-label="Primary">
-          <button
-            className="menu-button"
-            type="button"
-            popoverTarget={menuId}
-            popoverTargetAction="toggle"
-            aria-controls={menuId}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
+          <nav className="site-nav" aria-label="Primary">
+            <button
+              className="menu-button"
+              type="button"
+              popoverTarget={menuId}
+              popoverTargetAction="toggle"
+              aria-controls={menuId}
             >
-              <path
-                d="M4 7h16M4 12h16M4 17h16"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span>Menu</span>
-          </button>
+              <MenuIcon size={18} />
+              <span>Account</span>
+            </button>
 
-          <ul ref={menuRef} id={menuId} className="site-menu" popover="auto">
-            {links.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.end}
-                  className="nav-link"
-                  onClick={closeMenu}
-                >
-                  {item.label}
-                </NavLink>
+            <ul ref={menuRef} id={menuId} className="site-menu" popover="auto">
+              {links.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    className="nav-link"
+                    onClick={closeMenu}
+                  >
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+
+              <li className="nav-divider" aria-hidden="true" />
+
+              <li className="nav-account">
+                <span className="nav-avatar" aria-hidden="true">
+                  {initials || "U"}
+                </span>
+                <span className="nav-user-meta">
+                  <span className="nav-user-name">{displayName}</span>
+                  <span className="nav-user-role">
+                    {isAdmin ? "Administrator" : "Member"}
+                  </span>
+                </span>
               </li>
-            ))}
 
-            <li className="nav-divider" aria-hidden="true" />
+              <li>
+                <button
+                  type="button"
+                  className="logout-button"
+                  onClick={handleLogout}
+                >
+                  <LogOutIcon size={15} />
+                  <span>Log out</span>
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </header>
 
-            <li className="nav-account">
-              <span className="nav-avatar" aria-hidden="true">
-                {initials || "U"}
-              </span>
-              <span className="nav-user-name">{displayName}</span>
-            </li>
-
-            <li>
-              <button
-                type="button"
-                className="logout-button"
-                onClick={handleLogout}
-              >
-                Log out
-              </button>
-            </li>
-          </ul>
-        </nav>
-      </div>
-    </header>
+      <nav className="mobile-dock" aria-label="Quick navigation">
+        {links.map(({ to, shortLabel, end, Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className="mobile-dock-link"
+          >
+            <Icon size={20} />
+            <span>{shortLabel}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </>
   );
 };
 

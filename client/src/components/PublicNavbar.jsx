@@ -2,6 +2,7 @@ import { useId, useRef } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import useResponsiveNavbar from "../hooks/useResponsiveNavbar";
+import { ArrowRightIcon, LogoMarkIcon, MenuIcon } from "./Icons";
 import "../styles/navbar.css";
 
 const PublicNavbar = () => {
@@ -23,17 +24,9 @@ const PublicNavbar = () => {
       <div ref={innerRef} className="header-inner">
         <Link to="/" className="site-logo">
           <span className="logo-mark" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M4 6h16L6 18h14"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <LogoMarkIcon size={18} />
           </span>
-          <span>ZENTRIX</span>
+          <span className="logo-wordmark">ZENTRIX</span>
         </Link>
 
         <nav className="site-nav" aria-label="Primary">
@@ -44,32 +37,19 @@ const PublicNavbar = () => {
             popoverTargetAction="toggle"
             aria-controls={menuId}
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M4 7h16M4 12h16M4 17h16"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
+            <MenuIcon size={18} />
             <span>Menu</span>
           </button>
 
           <ul ref={menuRef} id={menuId} className="site-menu" popover="auto">
             <li>
               <NavLink to="/" end className="nav-link" onClick={closeMenu}>
-                Home
+                Overview
               </NavLink>
             </li>
             <li>
               <a href="/#features" className="nav-link" onClick={closeMenu}>
-                Features
+                Architecture
               </a>
             </li>
             <li>
@@ -85,14 +65,15 @@ const PublicNavbar = () => {
                   className="nav-cta"
                   onClick={closeMenu}
                 >
-                  {user.role === "ADMIN" ? "Admin Panel" : "Dashboard"}
+                  {user.role === "ADMIN" ? "Admin Console" : "Open Dashboard"}
+                  <ArrowRightIcon size={15} />
                 </NavLink>
               </li>
             ) : (
               <>
                 <li>
                   <NavLink to="/login" className="nav-link" onClick={closeMenu}>
-                    Log in
+                    Sign in
                   </NavLink>
                 </li>
                 <li>
@@ -102,6 +83,7 @@ const PublicNavbar = () => {
                     onClick={closeMenu}
                   >
                     Open Account
+                    <ArrowRightIcon size={15} />
                   </NavLink>
                 </li>
               </>
