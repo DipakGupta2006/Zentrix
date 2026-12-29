@@ -2,36 +2,19 @@ import { useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import api from "../../api/axiosInstance";
 import { useAuth } from "../../context/AuthContext";
+import {
+  AlertCircleIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  EyeIcon,
+  KeyIcon,
+  LockIcon,
+  MailIcon,
+  ShieldCheckIcon,
+} from "../../components/Icons";
 import "../../styles/public.css";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-
-const EyeIcon = ({ open }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    {open ? (
-      <>
-        <path
-          d="M17.94 17.94A10.94 10.94 0 0112 20c-7 0-11-8-11-8a21.77 21.77 0 015.06-5.94M9.9 4.24A10.94 10.94 0 0112 4c7 0 11 8 11 8a21.8 21.8 0 01-2.16 3.19M1 1l22 22"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </>
-    ) : (
-      <>
-        <path
-          d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
-      </>
-    )}
-  </svg>
-);
 
 const Login = () => {
   const navigate = useNavigate();
@@ -49,7 +32,7 @@ const Login = () => {
   const passwordRef = useRef(null);
 
   const registeredNotice = location.state?.registered
-    ? "Account created successfully! Check your email and log in below."
+    ? "Account created successfully! Check your email and sign in below."
     : "";
 
   const validateField = (field, value) => {
@@ -125,114 +108,158 @@ const Login = () => {
 
   return (
     <div className="auth-page">
-      <section className="auth-card" aria-labelledby="login-heading">
-        <div className="auth-header">
-          <h1 id="login-heading" className="auth-title">
-            Welcome back
-          </h1>
-          <p className="auth-subtitle">
-            Log in to access your ZENTRIX accounts and ledger.
-          </p>
-        </div>
-
-        {registeredNotice && (
-          <div className="banner is-success" role="status" aria-live="polite">
-            {registeredNotice}
-          </div>
-        )}
-
-        {apiError && (
-          <div className="banner is-error" role="alert" aria-live="assertive">
-            {apiError}
-          </div>
-        )}
-
-        <form
-          className="auth-form"
-          method="POST"
-          onSubmit={handleSubmit}
-          noValidate
-        >
-          <div className="field">
-            <label htmlFor="login-email">Email address</label>
-            <input
-              ref={emailRef}
-              id="login-email"
-              name="email"
-              type="email"
-              className="field-input"
-              autoComplete="username"
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="none"
-              enterKeyHint="next"
-              value={email}
-              onChange={(e) => handleChange("email", e.target.value, setEmail)}
-              onBlur={() => handleBlur("email", email)}
-              aria-invalid={errors.email ? "true" : undefined}
-              aria-describedby={errors.email ? "login-email-error" : undefined}
-              required
-            />
-            {errors.email && (
-              <p id="login-email-error" className="field-error">
-                {errors.email}
-              </p>
-            )}
+      <div className="auth-shell">
+        <aside className="auth-aside" aria-label="Security highlights">
+          <div>
+            <span className="auth-aside-kicker">
+              <ShieldCheckIcon size={15} />
+              ZENTRIX Vault Access
+            </span>
+            <h2>Welcome back to your private ledger.</h2>
+            <p>
+              Sign in with your verified credentials to manage multi-currency
+              accounts, request deposits, and send ACID-safe transfers.
+            </p>
           </div>
 
-          <div className="field">
-            <label htmlFor="login-password">Password</label>
-            <div className="password-wrap">
+          <ul className="auth-aside-points">
+            <li>
+              <span className="aside-icon" aria-hidden="true">
+                <LockIcon size={14} />
+              </span>
+              <span>HttpOnly rotating refresh tokens protect every session.</span>
+            </li>
+            <li>
+              <span className="aside-icon" aria-hidden="true">
+                <KeyIcon size={14} />
+              </span>
+              <span>Role-based routing separates member &amp; admin consoles.</span>
+            </li>
+            <li>
+              <span className="aside-icon" aria-hidden="true">
+                <MailIcon size={14} />
+              </span>
+              <span>Instant Brevo email alerts on every critical activity.</span>
+            </li>
+          </ul>
+        </aside>
+
+        <section className="auth-card" aria-labelledby="login-heading">
+          <div className="auth-header">
+            <h1 id="login-heading" className="auth-title">
+              Sign in
+            </h1>
+            <p className="auth-subtitle">
+              Enter your email and password to open your workspace.
+            </p>
+          </div>
+
+          {registeredNotice && (
+            <div className="banner is-success" role="status" aria-live="polite">
+              <CheckCircleIcon size={17} />
+              <span>{registeredNotice}</span>
+            </div>
+          )}
+
+          {apiError && (
+            <div className="banner is-error" role="alert" aria-live="assertive">
+              <AlertCircleIcon size={17} />
+              <span>{apiError}</span>
+            </div>
+          )}
+
+          <form
+            className="auth-form"
+            method="POST"
+            onSubmit={handleSubmit}
+            noValidate
+          >
+            <div className="field">
+              <label htmlFor="login-email">Email address</label>
               <input
-                ref={passwordRef}
-                id="login-password"
-                name="password"
-                type={showPassword ? "text" : "password"}
+                ref={emailRef}
+                id="login-email"
+                name="email"
+                type="email"
                 className="field-input"
-                autoComplete="current-password"
-                enterKeyHint="done"
-                value={password}
-                onChange={(e) =>
-                  handleChange("password", e.target.value, setPassword)
-                }
-                onBlur={() => handleBlur("password", password)}
-                aria-invalid={errors.password ? "true" : undefined}
-                aria-describedby={
-                  errors.password ? "login-password-error" : undefined
-                }
+                placeholder="you@example.com"
+                autoComplete="username"
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="none"
+                enterKeyHint="next"
+                value={email}
+                onChange={(e) => handleChange("email", e.target.value, setEmail)}
+                onBlur={() => handleBlur("email", email)}
+                aria-invalid={errors.email ? "true" : undefined}
+                aria-describedby={errors.email ? "login-email-error" : undefined}
                 required
               />
-              <button
-                type="button"
-                className="password-toggle"
-                aria-pressed={showPassword}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword((prev) => !prev)}
-              >
-                <EyeIcon open={showPassword} />
-              </button>
+              {errors.email && (
+                <p id="login-email-error" className="field-error">
+                  <AlertCircleIcon size={14} />
+                  <span>{errors.email}</span>
+                </p>
+              )}
             </div>
-            {errors.password && (
-              <p id="login-password-error" className="field-error">
-                {errors.password}
-              </p>
-            )}
-          </div>
 
-          <button
-            type="submit"
-            className="btn-primary auth-submit"
-            disabled={submitting}
-            aria-busy={submitting}
-          >
-            {submitting ? "Logging in..." : "Log in"}
-          </button>
-        </form>
+            <div className="field">
+              <label htmlFor="login-password">Password</label>
+              <div className="password-wrap">
+                <input
+                  ref={passwordRef}
+                  id="login-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  className="field-input"
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  enterKeyHint="done"
+                  value={password}
+                  onChange={(e) =>
+                    handleChange("password", e.target.value, setPassword)
+                  }
+                  onBlur={() => handleBlur("password", password)}
+                  aria-invalid={errors.password ? "true" : undefined}
+                  aria-describedby={
+                    errors.password ? "login-password-error" : undefined
+                  }
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  <EyeIcon open={showPassword} size={18} />
+                </button>
+              </div>
+              {errors.password && (
+                <p id="login-password-error" className="field-error">
+                  <AlertCircleIcon size={14} />
+                  <span>{errors.password}</span>
+                </p>
+              )}
+            </div>
 
-        <p className="auth-footer">
-          New to ZENTRIX? <Link to="/register">Open an account</Link>
-        </p>
-      </section>
+            <button
+              type="submit"
+              className="btn-primary auth-submit"
+              disabled={submitting}
+              aria-busy={submitting}
+            >
+              <span>{submitting ? "Verifying credentials..." : "Sign in to ZENTRIX"}</span>
+              {!submitting && <ArrowRightIcon size={16} />}
+            </button>
+          </form>
+
+          <p className="auth-footer">
+            New to ZENTRIX? <Link to="/register">Open an account</Link>
+          </p>
+        </section>
+      </div>
     </div>
   );
 };
