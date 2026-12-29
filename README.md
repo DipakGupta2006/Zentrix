@@ -18,6 +18,7 @@ Full-stack **MERN** banking platform engineered with **double-entry immutable ac
 
 <br />
 
+[Live Demo](https://zentrix-roan.vercel.app) •
 [What Is ZENTRIX?](#what-is-zentrix) •
 [Screenshots](#screenshots) •
 [How It Works](#how-it-works) •
@@ -27,6 +28,17 @@ Full-stack **MERN** banking platform engineered with **double-entry immutable ac
 [Setup Guide](#getting-started)
 
 </div>
+
+---
+
+## Live Deployment
+
+| Service | Platform | Live URL |
+| --- | --- | --- |
+| **Frontend (React + Vite)** | Vercel | [zentrix-roan.vercel.app](https://zentrix-roan.vercel.app) |
+| **Backend API (Node + Express)** | Render | [zentrix-api-hhda.onrender.com](https://zentrix-api-hhda.onrender.com) |
+
+> *Note: The backend runs on Render's free tier and sleeps after 15 minutes of inactivity. The first request may take ~30–50 seconds to wake up.*
 
 ---
 
@@ -432,8 +444,8 @@ npm run dev        # Starts Vite dev server on http://localhost:5173
 - [x] Full React 19 User & Admin dashboard pages with role-based routing
 - [x] Custom Swiss Vault responsive UI, virtual metal cards & mobile bottom dock
 - [x] Comprehensive README with architecture diagrams & real UI screenshots
+- [x] Production deployment (Vercel frontend + Render backend)
 - [ ] Axios 401 auto-refresh interceptor & multi-currency reserve seeding
-- [ ] Production deployment
 
 ---
 
