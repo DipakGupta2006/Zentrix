@@ -61,7 +61,24 @@ Most beginner banking apps store a number like `balance: 5000` inside a user doc
 
 </details>
 
-> **Tip:** To add logged-in dashboard or admin queue screenshots later, save captures to `docs/screenshots/` and embed them in this section.
+### User Portal (Personal Vault)
+| Dashboard Overview | Multi-Currency Accounts |
+| --- | --- |
+| ![ZENTRIX User Dashboard](docs/screenshots/dashboard-user.png) | ![ZENTRIX Multi-Currency Accounts](docs/screenshots/accounts-user.png) |
+
+| Add Money (Maker-Checker Request) | Send Money (Atomic ACID Transfer) |
+| --- | --- |
+| ![ZENTRIX Add Money](docs/screenshots/add-money-user.png) | ![ZENTRIX Send Money](docs/screenshots/transfer-user.png) |
+
+### Transaction History (Immutable Audit Statement)
+![ZENTRIX Transaction History](docs/screenshots/transactions-user.png)
+
+### Admin Console (Bank Reserve & Maker-Checker Queue)
+| Bank Reserve Overview | Deposit Approval Queue |
+| --- | --- |
+| ![ZENTRIX Admin Dashboard](docs/screenshots/dashboard-admin.png) | ![ZENTRIX Deposit Approval Queue](docs/screenshots/deposit-requests-admin.png) |
+
+> *Authenticated screenshots use isolated demo fixture data for showcase clarity (no real user records or credentials).*
 
 ---
 
@@ -173,7 +190,14 @@ ZENTRIX/
 │       ├── landing-desktop.png             # Hero + obsidian card + ledger preview
 │       ├── landing-overview.png            # Full landing page walkthrough
 │       ├── login-desktop.png               # Split private-bank Sign In screen
-│       └── register-desktop.png            # Split Sign Up screen with password rules
+│       ├── register-desktop.png            # Split Sign Up screen with password rules
+│       ├── dashboard-user.png              # User Dashboard with quick dock & virtual cards
+│       ├── accounts-user.png               # Multi-currency account cards & creation form
+│       ├── add-money-user.png              # Maker-Checker deposit request page
+│       ├── transfer-user.png               # Atomic transfer form & source card preview
+│       ├── transactions-user.png           # Audit statement with inflows/outflows & filters
+│       ├── dashboard-admin.png             # Admin Bank Reserve overview KPIs
+│       └── deposit-requests-admin.png      # Admin Approve/Reject deposit queue
 │
 ├── client/                                 # React 19 + Vite 8 Frontend
 │   ├── index.html                          # Entry HTML, Google Fonts, meta theme-color
