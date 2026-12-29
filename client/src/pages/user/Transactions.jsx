@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import api from "../../api/axiosInstance";
 import { useAuth } from "../../context/AuthContext";
 import {
+  AlertCircleIcon,
+  ArrowDownLeftIcon,
+  ArrowLeftRightIcon,
+  ArrowUpRightIcon,
+  HistoryIcon,
+  RefreshIcon,
+} from "../../components/Icons";
+import {
   formatDate,
   formatMoney,
   getAuthConfig,
@@ -81,9 +89,34 @@ const Transactions = () => {
     return { ...txn, direction, currency };
   });
 
+  const primaryCurrency =
+    accounts.find((a) => a.currency === "INR")?.currency ||
+    accounts[0]?.currency ||
+    "INR";
+
+  const totalInflow = enriched
+    .filter(
+      (t) =>
+        t.currency === primaryCurrency &&
+        t.status === "COMPLETED" &&
+        t.direction === "RECEIVED"
+    )
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+  const totalOutflow = enriched
+    .filter(
+      (t) =>
+        t.currency === primaryCurrency &&
+        t.status === "COMPLETED" &&
+        t.direction === "SENT"
+    )
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
   const visible = enriched.filter((txn) => {
     if (filter === "ALL") return true;
-    if (filter === "SENT") return txn.direction === "SENT" || txn.direction === "SELF";
+    if (filter === "SENT") {
+      return txn.direction === "SENT" || txn.direction === "SELF";
+    }
     return txn.direction === "RECEIVED" || txn.direction === "SELF";
   });
 
@@ -91,10 +124,11 @@ const Transactions = () => {
     <div className="page">
       <header className="page-header">
         <div>
+          <p className="page-kicker">Audit Statement</p>
           <h1 className="page-title">Transaction History</h1>
           <p className="page-subtitle">
-            Complete history of sent transfers, received transfers, and approved
-            deposits.
+            Complete immutable log of sent transfers, received funds, self
+            transfers, and approved deposits.
           </p>
         </div>
 
@@ -104,37 +138,66 @@ const Transactions = () => {
           onClick={loadHistory}
           disabled={loading}
         >
-          Refresh
+          <RefreshIcon size={15} />
+          <span>Refresh</span>
         </button>
       </header>
 
       {error && (
         <div className="banner is-error" role="alert" aria-live="assertive">
-          {error}
+          <AlertCircleIcon size={17} />
+          <span>{error}</span>
         </div>
       )}
 
-      <div className="filter-tabs" role="group" aria-label="Filter transactions">
-        {FILTERS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            className="filter-tab"
-            aria-pressed={filter === item}
-            onClick={() => setFilter(item)}
-          >
-            {item === "ALL" ? "All" : item === "SENT" ? "Sent" : "Received"}
-          </button>
-        ))}
+      {!loading && enriched.length > 0 && (
+        <section className="stats-inline" aria-label="Transaction totals">
+          <article className="stat-mini">
+            <p className="stat-mini-label">Total Entries</p>
+            <p className="stat-mini-value">{enriched.length}</p>
+          </article>
+          <article className="stat-mini">
+            <p className="stat-mini-label">Inflows ({primaryCurrency})</p>
+            <p className="stat-mini-value is-credit">
+              + {formatMoney(totalInflow, primaryCurrency)}
+            </p>
+          </article>
+          <article className="stat-mini">
+            <p className="stat-mini-label">Outflows ({primaryCurrency})</p>
+            <p className="stat-mini-value is-debit">
+              − {formatMoney(totalOutflow, primaryCurrency)}
+            </p>
+          </article>
+        </section>
+      )}
+
+      <div className="filter-bar">
+        <div className="filter-tabs" role="group" aria-label="Filter transactions">
+          {FILTERS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className="filter-tab"
+              aria-pressed={filter === item}
+              onClick={() => setFilter(item)}
+            >
+              {item === "ALL" ? "All" : item === "SENT" ? "Sent" : "Received"}
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
         <div className="auth-loader" role="status" aria-live="polite">
-          Loading transactions...
+          <span className="loader-spinner" aria-hidden="true" />
+          <span>Loading ledger statement...</span>
         </div>
       ) : visible.length === 0 ? (
         <div className="card">
           <div className="empty-state">
+            <span className="empty-state-icon" aria-hidden="true">
+              <HistoryIcon size={18} />
+            </span>
             <p>No transactions match this filter yet.</p>
           </div>
         </div>
@@ -173,7 +236,29 @@ const Transactions = () => {
               <tbody>
                 {visible.map((txn) => (
                   <tr key={txn.id}>
-                    <th scope="row">{txn.direction}</th>
+                    <th scope="row">
+                      <span className="txn-type-cell">
+                        <span
+                          className={`txn-dir-icon ${
+                            txn.direction === "SENT"
+                              ? "is-debit"
+                              : txn.direction === "SELF"
+                                ? "is-self"
+                                : "is-credit"
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {txn.direction === "SENT" ? (
+                            <ArrowUpRightIcon size={15} />
+                          ) : txn.direction === "SELF" ? (
+                            <ArrowLeftRightIcon size={14} />
+                          ) : (
+                            <ArrowDownLeftIcon size={15} />
+                          )}
+                        </span>
+                        <span>{txn.direction}</span>
+                      </span>
+                    </th>
                     <td className="mono small">{shortId(txn.fromAccount)}</td>
                     <td className="mono small">{shortId(txn.toAccount)}</td>
                     <td
