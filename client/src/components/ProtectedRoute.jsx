@@ -5,7 +5,8 @@ const getHomePath = (user) => (user?.role === "ADMIN" ? "/admin" : "/dashboard")
 
 const AuthLoader = () => (
   <div className="auth-loader" role="status" aria-live="polite">
-    Restoring session...
+    <span className="loader-spinner" aria-hidden="true" />
+    <span>Restoring secure session...</span>
   </div>
 );
 
