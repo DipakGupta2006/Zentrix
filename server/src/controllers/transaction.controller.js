@@ -5,6 +5,17 @@ import mongoose from "mongoose";
 import emailServices from "../services/email.services.js";
 
 
+const MAX_TXN_RETRIES = 5;
+
+const isTransientTransactionError = (error) =>
+    error?.code === 112 ||
+    error?.errorLabels?.includes?.("TransientTransactionError") ||
+    (typeof error?.hasErrorLabel === "function" &&
+        error.hasErrorLabel("TransientTransactionError"));
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+
 const createTransaction = async (req, res) => {
 
     let session;
@@ -184,64 +195,121 @@ const createTransaction = async (req, res) => {
         }
 
 
-        session = await mongoose.startSession();
-        session.startTransaction();
+        let transaction;
 
-        const balance = await fromUserAccount.getBalance(session)
+        for (let attempt = 1; attempt <= MAX_TXN_RETRIES; attempt++) {
+            transactionStarted = false;
+            session = await mongoose.startSession();
+            session.startTransaction();
 
-        if (balance < amount) {
-            await session.abortTransaction();
-            return res.status(400).json({
-                success: false,
-                message: `Insufficient balance. Current balance is ${balance}. Requested amount is ${amount}`,
-            })
+            try {
+                // Touch the sender account first so concurrent transfers collide (prevents snapshot write skew)
+                const lockResult = await accountModel.updateOne(
+                    {
+                        _id: fromAccountId,
+                        isSystemAccount: false,
+                        status: "ACTIVE",
+                    },
+                    { $inc: { version: 1 } },
+                    { session }
+                );
+
+                if (lockResult.matchedCount === 0) {
+                    await session.abortTransaction();
+                    return res.status(400).json({
+                        success: false,
+                        message: "Sender account is not active or could not be found",
+                    });
+                }
+
+                const balance = await fromUserAccount.getBalance(session);
+
+                if (balance < amount) {
+                    await session.abortTransaction();
+                    return res.status(400).json({
+                        success: false,
+                        message: `Insufficient balance. Current balance is ${balance}. Requested amount is ${amount}`,
+                    });
+                }
+
+                transactionStarted = true;
+
+                const [createdTransaction] = await transactionModel.create(
+                    [
+                        {
+                            fromAccount: fromAccountId,
+                            toAccount: toAccountId,
+                            amount,
+                            idempotencyKey: trimmedKey,
+                            status: "PENDING",
+                        },
+                    ],
+                    { session }
+                );
+
+                await ledgerModel.create(
+                    [
+                        {
+                            account: fromAccountId,
+                            amount,
+                            transaction: createdTransaction._id,
+                            type: "DEBIT",
+                        },
+                    ],
+                    { session }
+                );
+
+                await ledgerModel.create(
+                    [
+                        {
+                            account: toAccountId,
+                            amount,
+                            transaction: createdTransaction._id,
+                            type: "CREDIT",
+                        },
+                    ],
+                    { session }
+                );
+
+                createdTransaction.status = "COMPLETED";
+                await createdTransaction.save({ session });
+
+                await session.commitTransaction();
+                transactionStarted = false;
+                transaction = createdTransaction;
+                break;
+            } catch (txnError) {
+                if (session.inTransaction()) {
+                    await session.abortTransaction().catch(() => {});
+                }
+
+                if (isTransientTransactionError(txnError)) {
+                    await session.endSession();
+                    session = null;
+                    transactionStarted = false;
+
+                    if (attempt < MAX_TXN_RETRIES) {
+                        const backoffMs =
+                            30 * attempt + Math.floor(Math.random() * 40);
+                        await sleep(backoffMs);
+                        continue;
+                    }
+
+                    return res.status(409).json({
+                        success: false,
+                        message:
+                            "Another transfer from this account is in progress. Please try again.",
+                    });
+                }
+
+                throw txnError;
+            } finally {
+                if (session) {
+                    await session.endSession();
+                    session = null;
+                }
+            }
         }
-
-        transactionStarted = true;
-
-        const [transaction] = await transactionModel.create(
-            [
-                {
-                    fromAccount: fromAccountId,
-                    toAccount: toAccountId,
-                    amount,
-                    idempotencyKey: trimmedKey,
-                    status: "PENDING",
-                },
-            ],
-            { session }
-        )
-
-        const [debitLedgerEntry] = await ledgerModel.create(
-            [
-                {
-                    account: fromAccountId,
-                    amount,
-                    transaction: transaction._id,
-                    type: "DEBIT",
-                },
-            ],
-            { session }
-        );
-
-        const [creditLedgerEntry] = await ledgerModel.create(
-            [
-                {
-                    account: toAccountId,
-                    amount,
-                    transaction: transaction._id,
-                    type: "CREDIT",
-                },
-            ],
-            { session }
-        );
-
-        transaction.status = "COMPLETED";
-        await transaction.save({ session });
-
-
-        await session.commitTransaction();
-        transactionStarted = false;
 
         emailServices
             .sendTransactionEmail(

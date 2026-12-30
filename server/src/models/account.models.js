@@ -35,7 +35,12 @@ const accountSchema = new mongoose.Schema(
             type: Boolean,
             default: false,
             immutable: true,
-        }
+        },
+
+        version: {
+            type: Number,
+            default: 0,
+        },
 
     },
 
